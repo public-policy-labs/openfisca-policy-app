@@ -7,6 +7,7 @@ from openfisca_policy_app.engine.country import (
     Aggregate,
     ColumnLineage,
     Country,
+    DataDirectory,
     IncomeConcept,
     Options,
     ParameterSection,
@@ -32,8 +33,8 @@ from openfisca_policy_app.engine.statistics import ceq_statistics
 from openfisca_policy_app.engine.validation import validate
 
 __all__ = [
-    "BASELINE", "ENGINE_CATALOG", "REFORM", "Aggregate", "Catalog", "ColumnLineage", "Country", "IncomeConcept",
-    "NeutralReform", "Options", "ParameterNotFound", "ParameterSection", "Result", "ResultCache",
+    "BASELINE", "ENGINE_CATALOG", "REFORM", "Aggregate", "Catalog", "ColumnLineage", "Country", "DataDirectory",
+    "IncomeConcept", "NeutralReform", "Options", "ParameterNotFound", "ParameterSection", "Result", "ResultCache",
     "ScaleNotReducible", "Scenario", "Target",
     "available_countries", "cache_key", "ceq_statistics", "is_scale", "lineage_from_socle", "load_country",
     "parameter_node", "prepare_copy", "prior_law_changes", "provenance", "reform_class", "reproduction_script",
