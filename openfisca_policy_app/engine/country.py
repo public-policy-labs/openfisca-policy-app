@@ -17,7 +17,7 @@ from __future__ import annotations
 import dataclasses
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypedDict
 
 import numpy as np
 
@@ -25,6 +25,22 @@ from openfisca_policy_app.engine import statistics
 from openfisca_policy_app.engine.i18n import ENGINE_CATALOG, Catalog
 
 BASELINE, REFORM = "baseline", "reform"
+
+
+class DataDirectory(TypedDict):
+    """A data directory to copy to the server (optional deployment contract, 0.13; see
+    :meth:`Country.data_directories`).
+
+    ``name``: folder under the instance data directory on the server; ``variable``: environment variable the
+    deployment sets to that folder, through which the adapter finds it there; ``source``: absolute path on the
+    workstation; ``include``: paths relative to ``source`` to copy (empty: the whole directory, mirrored).
+    No field may be empty or contain whitespace.
+    """
+
+    name: str
+    variable: str
+    source: str
+    include: list[str]
 
 
 @dataclass(frozen=True)
@@ -216,6 +232,26 @@ class Country(ABC):
         """External figures (calibration margins, administrative counts, national accounts) the simulation of
         ``options`` should match. Optional (0.12): read by data debugging tools only; none by default."""
         return ()
+
+    # --- deployment (optional, 0.13): read by the deployment script, not by the engine ------------
+    # The deployment copies the data an adapter declares, in one of three modes: files (``data_files`` not
+    # empty), directories (``data_directories`` not empty), or none (both empty; the deployment then asks for
+    # an explicit confirmation that the instance runs without survey data).
+
+    def data_files(self) -> dict[str, str]:
+        """Survey files read by the adapter, by ``raw_data.ini`` key (absolute paths on the workstation); the
+        deployment copies them and rewrites ``raw_data.ini`` with the same keys. None by default."""
+        return {}
+
+    def data_directories(self, options: Options) -> list[DataDirectory]:
+        """Directories of sealed datasets used under ``options`` (see :class:`DataDirectory`); the deployment
+        copies each one and sets its variable in the service environment. None by default."""
+        return []
+
+    def data_problems(self, options: Options) -> list[str]:
+        """Reasons to refuse deploying the data of ``options`` (missing or stale dataset), checked on the
+        workstation, then on the server with its paths and code. Empty means deployable (the default)."""
+        return []
 
     def target_value(self, scenario: Scenario, target: Target, simulation_name: str = BASELINE) -> float:
         """Simulated counterpart of ``target`` (see :class:`Target`), weighted by the weight of the variable's

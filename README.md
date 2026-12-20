@@ -10,6 +10,12 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.13.0 makes the deployment contract explicit: `data_files()`, `data_directories(options)` (`DataDirectory`:
+name, environment variable, workstation source, relative paths to include) and `data_problems(options)` become
+optional members of `Country`, read by the deployment script (policy-lab-deploy `deployer.sh`), not by the engine.
+They default to empty (no data to deploy, nothing to refuse), so existing adapters keep working; the deployment now
+tests them for emptiness rather than for presence.
+
 Version 0.12.0 adds two optional members to the contract for data debugging tools (tbs-explorer), not used by the
 engine: `lineage(options)` (`ColumnLineage`: table, column, model variables fed, raw survey sources, preparation step,
 check status; `lineage_from_socle` reads the socle-socio-fiscal `Lignage.json()` format) and `targets(options)`
@@ -110,6 +116,7 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `parameter_sections` (0.2) | `ParameterSection(label, parameters)`: parameters, scales or nodes offered for editing; default none |
 | `warnings(options, language)` (0.2) | texts shown next to the results (conventions, model or data limits); default none |
 | `rank_concept`, `welfare_concept`, `change_tolerance`, `extended_statistics(scenario)` (0.3) | incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers; defaults: first concept ranks, last concept measures gains, 1 currency unit; return `{}` to opt out |
+| `data_files()`, `data_directories(options)`, `data_problems(options)` (0.13) | deployment only: survey files by `raw_data.ini` key, or sealed dataset directories (`DataDirectory`), and reasons to refuse deploying; default none |
 | `lineage(options)`, `targets(options)`, `target_value(scenario, target)` (0.12) | data debugging tools only: lineage of the input columns (`ColumnLineage`) and external figures to match (`Target`, weighted `sum` or `count`); default none |
 
 Adapters are discovered through the entry-point group `openfisca_policy_app.countries`:
