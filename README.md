@@ -10,6 +10,9 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.14.0 adds an optional `links(language)` member to `Country`: the country's pages outside the app (legal
+guide, parameter explorer, sources) as `(label, url)` pairs, listed under « About ». None by default.
+
 Version 0.13.0 makes the deployment contract explicit: `data_files()`, `data_directories(options)` (`DataDirectory`:
 name, environment variable, workstation source, relative paths to include) and `data_problems(options)` become
 optional members of `Country`, read by the deployment script (policy-lab-deploy `deployer.sh`), not by the engine.

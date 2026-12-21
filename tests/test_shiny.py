@@ -206,3 +206,21 @@ def test_languages_from_environment(country, monkeypatch):
     assert offered_languages("ar") == ["ar", "fr"]
     monkeypatch.delenv("POLICY_APP_LANGUAGES")
     assert offered_languages() == ["en"]
+
+
+def test_about_links_only_when_the_country_declares_some(country):
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import about_links
+
+    def t(key):
+        return {"about.links": "Liens"}[key]
+
+    assert country.links("fr") == []
+    assert about_links(country, "fr", t) is None
+
+    class Linked(type(country)):
+        def links(self, language=None):
+            return [("Paramètres", "https://parameters.example.org/")]
+
+    html = str(about_links(Linked(), "fr", t))
+    assert "Liens" in html and 'href="https://parameters.example.org/"' in html and 'target="_blank"' in html

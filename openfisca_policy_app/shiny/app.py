@@ -454,10 +454,20 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
             items = country.warnings(options(), language)
             return ui.div(
                 ui.tags.table(*[ui.tags.tr(ui.tags.th(k), ui.tags.td(v)) for k, v in rows], class_="table"),
+                about_links(country, language, t),
                 ui.h5(t("text.warnings")),
                 ui.tags.ul(*[ui.tags.li(w) for w in items]) if items else ui.p(t("text.no_warnings")))
 
     return app_ui, server
+
+
+def about_links(country, language, t):
+    """List of the country's outside pages (:meth:`Country.links`), or nothing when it declares none."""
+    links = country.links(language)
+    if not links:
+        return None
+    return ui.div(ui.h5(t("about.links")), ui.tags.ul(*[
+        ui.tags.li(ui.tags.a(label, href=url, target="_blank", rel="noopener")) for label, url in links]))
 
 
 def __getattr__(name):
