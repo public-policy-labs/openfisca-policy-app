@@ -1,0 +1,74 @@
+# Gabarit de simulateur individuel : plan (à valider)
+
+Décision du 22/12 (note du socle `docs/notes/propositions-remontee-tunisie-2026-12-22.md`, proposition 6) : le gabarit
+vit dans `openfisca-policy-app`. Plan issu d'une exploration en lecture seule ; aucun code écrit, aucun test lancé.
+
+## Inventaire
+
+**Simulateurs tunisiens** `tunisie-simulateur-{impot,paie,pension,amen-social}` : même structure
+(`app/{app.py,i18n.py,openfisca_client.py}`, `deploy/shinyapps/`, `.github/workflows/{ci,deploy}.yml`,
+`docs/notes/desaccords.md`), environ 5 000 lignes dans `app/`. Propres à un dépôt : `graphs.py`, `baremes.py` (impot),
+`reform.py` (amen-social), `Dockerfile.api`, `hf-space/` (paie).
+
+Générique (copié d'un dépôt à l'autre) :
+- client à deux modes (`OPENFISCA_MODE`) : `api` (POST `/calculate` sur `openfisca serve`) ou `local`
+  (`SimulationBuilder.build_from_entities`) ; pas de FastAPI, l'« API web » est celle d'OpenFisca ;
+- i18n `{clé: {fr, ar}}` + `t()`, RTL ;
+- taux marginal par différence finie, inversion net → brut, comparaison d'années, références légales datées lues dans
+  `metadata.reference` (`paie/references_legales`), version du moteur ;
+- registre des désaccords (Cas / Écart / Texte / Décision ; le texte légal tranche) ;
+- déploiement shinyapps.io (`rsconnect`), CI = tests YAML + pytest local.
+
+Propre à la Tunisie : variables et entités, niveaux de saisie, liens vers le précis et le JORT, couleurs Primer.
+
+**Déjà dans openfisca-policy-app 0.14.0** : séparation `engine/` (sans Shiny) / `shiny/`, `test_independence.py`,
+extra `[shiny]`, rail « Cas types » (contrat duck-typé, `Field`, `Step`, `WageAxis`, taux moyen/marginal), catalogue
+i18n avec `missing()`, `?lang=` fr/en/ar RTL, `Country.links(language)`. `deployer.sh` connaît `LAB_DONNEES=aucune`,
+mais `lab.service.in` lance toujours `python -m openfisca_policy_app.shiny`.
+
+## Architecture cible
+
+- `engine/simulator.py` (sans Shiny ni httpx) : contrat duck-typé `simulator_fields(language)` (réutilise `Field`),
+  `simulator_situation(values, year)`, `simulator_outputs(language)` ; type `Output(variable, label, period, kind,
+  group, components)` ; fonctions `calculate`, `marginal_rate`, `invert` (bissection), `compare_years`,
+  `legal_references(paths, year)`.
+- `engine/backends.py` : `LocalBackend`, `WebApiBackend` (httpx importé paresseusement) ; choix par
+  `POLICY_APP_BACKEND` / `OPENFISCA_API_URL`.
+- `shiny/simulator.py` : formulaire généré, résultats, décomposition, figures ; onglet d'un lab si l'adaptateur porte le
+  contrat, ou app autonome (`python -m openfisca_policy_app.simulator`).
+- Figures plotly ; palette Okabe-Ito recopiée de `socle.style` en constantes, test d'égalité ignoré sans socle.
+- Extra `[simulator]` = `[shiny]` + httpx ; les apps CEQ ne changent pas.
+- Gabarit `docs/gabarits/desaccords.md` et `Country.disagreements()` facultatif, sous « À propos ».
+- Déploiement : `LAB_APP=simulator` dans `lab.env` (policy-lab-deploy) choisit le module de `ExecStart`.
+
+## Étapes (une PR chacune)
+
+| # | Contenu | Effort | Acceptation |
+|---|---|---|---|
+| 0 | `docs/simulateur-contrat.md` (forme de `cas-types-contrat.md`) | S | questions tranchées |
+| 1 | `engine/simulator.py` + adaptateur jouet `tests/fake_simulator.py` | M | taux marginal et inversion testés ; `test_independence` étendu |
+| 2 | `engine/backends.py` | S | mêmes résultats local / API |
+| 3 | `shiny/simulator.py` + extra + `__main__` | M-L | `test_shiny` ; fr/ar RTL ; `missing()` vide |
+| 4 | Figures (tranches, taux) avec la palette | S-M | test palette = socle |
+| 5 | Références légales datées + registre des désaccords | S | bonne référence selon la date |
+| 6 | Pilote Maroc : IR salarié net ↔ brut | M | parité sur 3 cas vérifiés à la main |
+| 7 | policy-lab-deploy : `LAB_APP` (+ workflow shinyapps-type si public) | S-M | `deployer.sh morocco --verifier`, HTTP 200 |
+| 8 | Migration de `tunisie-simulateur-impot` | M | mêmes montants que l'app actuelle |
+
+Pilote : le Maroc (adaptateur existant, sans données, trilingue) ; la migration tunisienne sert ensuite de test de parité.
+
+## Questions à trancher (recommandations)
+
+1. Contrat séparé des Cas types, réutilisant `Field`/`Step` (rec.) ou extension du contrat Cas types.
+2. API : local par défaut, API OpenFisca facultative, pas de FastAPI en v1 (rec.).
+3. Figures : plotly avec palette recopiée et testée (rec.) ou matplotlib.
+4. Hébergement du pilote : derrière Keycloak sur l'infra des labs (rec.) ; public (shinyapps.io ou instance publique,
+   accord d'Emmanuel) plus tard.
+5. Dépôts tunisiens : migrer `impot` puis `paie` ; attendre pour `pension` (numba) et `amen-social` (réforme locale).
+6. `openfisca-ceq` reste en dépendance de base en v1.
+
+## Lacunes
+
+Non lus en détail : les `app.py` tunisiens, leurs tests, `i18n-kit/`, `hf-space/`, `push.sh`,
+`mutualisation-entre-pays.md`. Non vérifiés : variables d'IR salarié d'openfisca-morocco, compatibilité Python
+(dépôts tunisiens `<3.13`), comptes shinyapps, position de l'hébergeur sur une exposition publique.
