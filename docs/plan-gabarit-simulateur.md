@@ -1,4 +1,31 @@
-# Gabarit de simulateur individuel : plan (validé)
+# Gabarit de simulateur individuel : plan (validé, révisé)
+
+**Révision (utilisateur, 21/12 soir) : le simulateur est le rail « Cas types » avec sa cascade (waterfall)**, pas un
+contrat séparé. On ne crée ni `engine/simulator.py` ni `Output` : un simulateur est une app publique qui ne montre que
+l'onglet Cas types (contrat `docs/cas-types-contrat.md`), où la personne saisit sa propre situation (formulaire
+« Composition ») et lit sa cascade, la vue de côté et ses taux moyen et marginal. Un pays qui a déjà un adaptateur
+Cas types (Sénégal, Mali, Côte d'Ivoire, Paraguay, Maroc, Tunisie) a donc déjà son simulateur, au déploiement près.
+
+## Étapes révisées (une PR chacune)
+
+| # | Contenu | Effort | Acceptation |
+|---|---|---|---|
+| 0 | Section « Mode simulateur » dans `cas-types-contrat.md` (ce qui change, options facultatives ci-dessous) | S | relu |
+| 1 | App autonome `python -m openfisca_policy_app.simulator` / `create_simulator_app(country)` : onglet Cas types seul + « À propos », sans enquête ni bloc données, formulaire « Composition » ouvert d'emblée, cas « personnalisé » par défaut | M | `test_shiny` ; fr/ar RTL ; `missing()` vide ; adaptateur jouet `tests/fake_typical.py` |
+| 2 | Saisie par le net : bissection générique sur la grille (`typical_cascades`) pour trouver le salaire dont un revenu donné de la cascade vaut le montant saisi (choix du revenu cible par le pays, facultatif) | S-M | inversion testée sur l'adaptateur jouet |
+| 3 | Affichage mensuel / annuel et par personne (les `Step` restent annuels du ménage) | S | bascule testée |
+| 4 | Références légales par marche : champ facultatif `Step.reference` (libellé, url, date), affiché dans le tableau des marches ; registre des désaccords (`docs/gabarits/desaccords.md`, `Country.disagreements()` facultatif) sous « À propos » | S | `check_cascade` inchangé ; rendu testé |
+| 5 | policy-lab-deploy : `LAB_APP=simulator` choisit le module lancé ; app sans données ⇒ publique, sans oauth2-proxy (accord hébergeur) | S-M | `deployer.sh morocco --verifier` ; HTTP 200 sans connexion |
+| 6 | Pilote Maroc : adaptateur Cas types existant, cascade salarié (brut → cotisations → IR retenu à la source → net) | S | parité sur 3 cas vérifiés à la main |
+| 7 | Tunisie : `tunisie-simulateur-impot` puis `paie` remplacés par le mode simulateur sur l'adaptateur Cas types tunisien (décision à prendre au moment venu) | M | mêmes montants que l'app actuelle |
+
+Décisions inchangées : calcul local (pas d'API web en v1), figures plotly existantes du panneau (palette Okabe-Ito
+recopiée de `socle.style`), openfisca-ceq reste en dépendance de base, apps sans données publiques sans Keycloak.
+
+---
+
+## Plan initial (contrat séparé, ABANDONNÉ le 21/12 soir ; gardé pour l'inventaire)
+
 
 Décision du 22/12 (note du socle `docs/notes/propositions-remontee-tunisie-2026-12-22.md`, proposition 6) : le gabarit
 vit dans `openfisca-policy-app`. Plan issu d'une exploration en lecture seule ; aucun code écrit, aucun test lancé.
@@ -59,7 +86,7 @@ Pilote : le Maroc (adaptateur existant, sans données, trilingue) ; la migration
 
 ## Décisions (utilisateur, relais du 21/12 soir : recommandations suivies)
 
-1. Contrat séparé des Cas types, réutilisant `Field`/`Step`.
+1. ~~Contrat séparé des Cas types~~ → révisé : **le rail Cas types lui-même** (voir en tête).
 2. Calcul local par défaut, API web d'OpenFisca facultative, pas de FastAPI en v1.
 3. Figures plotly, palette Okabe-Ito recopiée de `socle.style` et testée.
 4. **Hébergement : une policy app sans données associées au modèle est publique, sans Keycloak** (cas du simulateur
