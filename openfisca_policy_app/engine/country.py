@@ -223,6 +223,11 @@ class Country(ABC):
         missing parts of the model, data limits). Optional (0.2): none by default."""
         return []
 
+    def links(self, language: str | None = None) -> list[tuple[str, str]]:
+        """Pages of the country outside the app, as ``(label, url)`` pairs in display order (legal guide,
+        parameter explorer, sources), shown under « About ». Optional (0.14): none by default."""
+        return []
+
     def lineage(self, options: Options) -> tuple[ColumnLineage, ...]:
         """Lineage of the input columns of the dataset used under ``options``. Optional (0.12): read by data
         debugging tools only (tbs-explorer), not by the engine; none by default."""
