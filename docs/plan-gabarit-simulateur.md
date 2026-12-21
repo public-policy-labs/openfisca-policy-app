@@ -1,4 +1,4 @@
-# Gabarit de simulateur individuel : plan (à valider)
+# Gabarit de simulateur individuel : plan (validé)
 
 Décision du 22/12 (note du socle `docs/notes/propositions-remontee-tunisie-2026-12-22.md`, proposition 6) : le gabarit
 vit dans `openfisca-policy-app`. Plan issu d'une exploration en lecture seule ; aucun code écrit, aucun test lancé.
@@ -57,14 +57,15 @@ mais `lab.service.in` lance toujours `python -m openfisca_policy_app.shiny`.
 
 Pilote : le Maroc (adaptateur existant, sans données, trilingue) ; la migration tunisienne sert ensuite de test de parité.
 
-## Questions à trancher (recommandations)
+## Décisions (utilisateur, relais du 21/12 soir : recommandations suivies)
 
-1. Contrat séparé des Cas types, réutilisant `Field`/`Step` (rec.) ou extension du contrat Cas types.
-2. API : local par défaut, API OpenFisca facultative, pas de FastAPI en v1 (rec.).
-3. Figures : plotly avec palette recopiée et testée (rec.) ou matplotlib.
-4. Hébergement du pilote : derrière Keycloak sur l'infra des labs (rec.) ; public (shinyapps.io ou instance publique,
-   accord d'Emmanuel) plus tard.
-5. Dépôts tunisiens : migrer `impot` puis `paie` ; attendre pour `pension` (numba) et `amen-social` (réforme locale).
+1. Contrat séparé des Cas types, réutilisant `Field`/`Step`.
+2. Calcul local par défaut, API web d'OpenFisca facultative, pas de FastAPI en v1.
+3. Figures plotly, palette Okabe-Ito recopiée de `socle.style` et testée.
+4. **Hébergement : une policy app sans données associées au modèle est publique, sans Keycloak** (cas du simulateur
+   pilote Maroc) ; Keycloak reste pour les labs qui chargent des microdonnées. À traduire dans policy-lab-deploy
+   (`LAB_DONNEES=aucune` ⇒ pas d'oauth2-proxy) ; prévenir l'hébergeur (Emmanuel) avant la première exposition publique.
+5. Dépôts tunisiens : migrer `impot` puis `paie` ; attendre pour `pension` et `amen-social`.
 6. `openfisca-ceq` reste en dépendance de base en v1.
 
 ## Lacunes
