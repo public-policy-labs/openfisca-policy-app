@@ -594,7 +594,9 @@ def server_function(input, output, session, country, language, t, fields, editab
                 segment_value.set(s)
 
     def segment():
-        return segment_value()
+        # The value is set by an effect, after the renders that read it: when the reading or the unfolding
+        # changes, it may still name incomes of the previous cascade. Re-read it against the current one.
+        return T.current_segment(all_concepts(), segment_value())
 
     @reactive.effect
     def _segment_choices():
