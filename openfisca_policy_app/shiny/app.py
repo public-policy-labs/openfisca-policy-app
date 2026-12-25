@@ -15,7 +15,12 @@ outputs wait for their result without blocking the other outputs of the session.
 Generic tabs (0.7): ``generic_tabs=False`` (``POLICY_APP_GENERIC_TABS=0``) keeps only the country's panels and
 « About », for a country whose own pages replace baseline and reform: no computation, no worker, no sidebar.
 
-Limit: the editable values are read on ``country.reference_system()`` at the survey year, whatever the variant.
+Survey choice (0.15): a country declaring several ``survey_years`` gets a « Survey » select in the dataset block; it
+sets ``Options.year`` (survey and simulated legislation of the same year). The parameter editor, the texts naming
+the year and « About » then follow the chosen year; changing it clears a submitted reform. The typical households
+tab stays on the default year.
+
+Limit: the editable values are read on ``country.reference_system()`` at the simulated year, whatever the variant.
 """
 
 from __future__ import annotations
@@ -174,7 +179,14 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
     system = country.reference_system()
     defaults = country.default_options()
     year = country.year(defaults)
-    fields = params.fields(country, system, year, language, texts)
+    survey_years = tuple(int(y) for y in country.survey_years)
+    choose_survey = generic_tabs and len(survey_years) > 1
+
+    @functools.cache
+    def fields_for(y):
+        return params.fields(country, system, y, language, texts)
+
+    fields = fields_for(year)
     unit = t("unit.per_capita", currency=country.currency)
 
     variants = {v: t(f"variant.{v}") for v in country.variants}
@@ -189,6 +201,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
             t("tab.baseline"),
             ui.output_ui("warnings_baseline"),
             ui.output_ui("baseline_status"),
+            ui.output_ui("baseline_intro") if choose_survey else
             ui.p(t("text.baseline_intro", year=year, survey_year=country.survey_year, currency=country.currency)),
             ui.layout_columns(
                 ui.card(ui.card_header(t("heading.aggregates")), ui.output_data_frame("baseline_aggregates")),
@@ -206,6 +219,8 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
                     ui.input_action_button("simulate", t("button.simulate"), class_="btn-primary"),
                     ui.input_action_button("reset", t("button.reset")),
                     ui.input_action_button("cancel", t("button.cancel"), class_="btn-outline-secondary btn-sm"),
+                    scenario.block(scenario.LEGISLATION, t("block.legislation"), ui.output_ui("legislation_editor"))
+                    if choose_survey else
                     scenario.block(scenario.LEGISLATION, t("block.legislation"), editor,
                                    note=t("text.legislation_note", year=year)),
                     width=420),
@@ -229,10 +244,17 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         )] if generic_tabs else []
     sidebar = ui.sidebar(
         scenario.block(scenario.DATASET, t("block.dataset"),
+                       ui.output_ui("dataset_note"),
+                       ui.input_select("survey_year", t("input.survey"),
+                                       {str(y): country.survey_label(y, language) for y in survey_years},
+                                       selected=str(year)),
+                       ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant))
+        if choose_survey else
+        scenario.block(scenario.DATASET, t("block.dataset"),
                        ui.input_select("variant", t("input.variant"), variants, selected=defaults.variant),
                        note=t("text.dataset_note", year=year, survey_year=country.survey_year)),
         ui.input_select("concept", t("input.concept"), concepts),
-        open="always" if len(variants) > 1 else "desktop", width=320) if generic_tabs else None
+        open="always" if len(variants) > 1 or choose_survey else "desktop", width=320) if generic_tabs else None
     app_ui = ui.page_navbar(
         *generic,
         *[panel.nav for panel in panels],
@@ -258,7 +280,40 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         errors = reactive.value([])
 
         def options():
-            return dataclasses.replace(defaults, variant=input.variant()) if generic_tabs else defaults
+            if not generic_tabs:
+                return defaults
+            if choose_survey:
+                return dataclasses.replace(defaults, variant=input.variant(), year=int(input.survey_year()))
+            return dataclasses.replace(defaults, variant=input.variant())
+
+        def current_year():
+            return country.year(options())
+
+        if choose_survey:
+            @reactive.effect
+            @reactive.event(input.survey_year, ignore_init=True)
+            def _survey_changed():
+                # The editor is rebuilt with the law of the new year: a submitted reform no longer matches it.
+                errors.set([])
+                submitted.set({})
+
+            @render.ui
+            def legislation_editor():
+                y = current_year()
+                return ui.div(ui.p(t("text.legislation_note", year=y), class_="bloc-note"),
+                              scenario.parameter_editor(fields_for(y), country.parameter_sections, t, language))
+
+            @render.ui
+            def dataset_note():
+                opts = options()
+                return ui.p(t("text.dataset_note", year=country.year(opts), survey_year=country.dataset_year(opts)),
+                            class_="bloc-note")
+
+            @render.ui
+            def baseline_intro():
+                opts = options()
+                return ui.p(t("text.baseline_intro", year=country.year(opts), survey_year=country.dataset_year(opts),
+                              currency=country.currency))
 
         def token(kind):
             return f"{session.id}:{kind}"
@@ -344,7 +399,9 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         @reactive.effect
         @reactive.event(input.simulate)
         def _simulate():
-            changes, messages = params.read_changes(fields, {f.id: input[f.id]() for f in fields}, system, year,
+            y = current_year()
+            shown = fields_for(y)
+            changes, messages = params.read_changes(shown, {f.id: input[f.id]() for f in shown}, system, y,
                                                     language, texts)
             errors.set(messages)
             if not messages:
@@ -353,7 +410,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         @reactive.effect
         @reactive.event(input.reset)
         def _reset():
-            scenario.reset_parameters(fields)
+            scenario.reset_parameters(fields_for(current_year()))
             errors.set([])
             submitted.set({})
 
@@ -415,7 +472,8 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
             else:
                 parts.append(ui.div(ui.strong(t("text.changes")),
                                     ui.tags.ul(*[ui.tags.li(line) for line in
-                                                  display.change_lines(result.changes, fields, language)])))
+                                                  display.change_lines(result.changes, fields_for(current_year()),
+                                                                       language)])))
             parts.append(ui.p(t("text.duration", households=format_number(result.n_households, language),
                                 seconds=format_number(result.duration, language, 1)), class_="text-muted small"))
             return ui.div(*parts)
@@ -445,7 +503,8 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
             fingerprint = country.data_fingerprint(options()) or t("about.none")
             variant = options().variant
             rows = [(t("about.country"), country_name), (t("about.currency"), country.currency),
-                    (t("about.survey_year"), str(country.survey_year)), (t("about.dataset"), fingerprint),
+                    (t("about.survey_year"), str(country.dataset_year(options()))),
+                    (t("about.dataset"), fingerprint),
                     (t("input.variant"), variants.get(variant, variant))]
             stack = (baseline().provenance.get("versions") if generic_tabs else None) or versions(country, system)
             rows.append((t("about.versions"), ", ".join(f"{k} {v}" for k, v in stack.items())))
