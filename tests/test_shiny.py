@@ -224,3 +224,27 @@ def test_about_links_only_when_the_country_declares_some(country):
 
     html = str(about_links(Linked(), "fr", t))
     assert "Liens" in html and 'href="https://parameters.example.org/"' in html and 'target="_blank"' in html
+
+
+def test_survey_choice_defaults_to_the_survey_year(country):
+    assert country.survey_years == ()
+    assert country.dataset_year(Options(year=country.survey_year + 5)) == country.survey_year
+    assert country.survey_label(2021) == "2021"
+
+
+def test_survey_choice_sets_the_year_of_data_and_legislation(country):
+    country.survey_years = (country.survey_year - 1, country.survey_year)
+    assert country.dataset_year(Options(year=country.survey_year - 1)) == country.survey_year - 1
+    assert country.dataset_year(country.default_options()) == country.survey_year
+
+
+def test_app_offers_the_survey_choice_only_when_several_years(country):
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import create_app
+
+    assert 'id="survey_year"' not in _page(create_app(country, "fr"))
+    country.survey_years = (country.survey_year - 1, country.survey_year)
+    page = _page(create_app(country, "fr"))
+    assert 'id="survey_year"' in page and f'value="{country.survey_year - 1}"' in page
+    # The editor follows the chosen year: rendered by the server, not in the static page.
+    assert 'id="legislation_editor"' in page and params.field_id("taxes.vat.rate") not in page

@@ -74,6 +74,7 @@ SHINY_CATALOG = Catalog({
                                   "garde). Vue de côté : même calcul pour {points} valeurs de 0 à {maximum}, autres "
                                   "champs inchangés."),
         "tab.about": "À propos",
+        "input.survey": "Enquête",
         "input.variant": "Variante",
         "input.concept": "Concept de revenu (figure des déciles)",
         "button.simulate": "Simuler",
@@ -204,6 +205,7 @@ SHINY_CATALOG = Catalog({
                                   "view: same computation for {points} values from 0 to {maximum}, other fields "
                                   "unchanged."),
         "tab.about": "About",
+        "input.survey": "Survey",
         "input.variant": "Variant",
         "input.concept": "Income concept (decile chart)",
         "button.simulate": "Simulate",
@@ -334,6 +336,7 @@ SHINY_CATALOG = Catalog({
                                   "conserva). Vista lateral: mismo cálculo para {points} valores de 0 a {maximum}, "
                                   "con los demás campos sin cambio."),
         "tab.about": "Acerca de",
+        "input.survey": "Encuesta",
         "input.variant": "Variante",
         "input.concept": "Concepto de ingreso (gráfico por deciles)",
         "button.simulate": "Simular",
@@ -463,6 +466,7 @@ SHINY_CATALOG = Catalog({
                                   "والمجاميع المطابقة لسابقتها (يحتفظ بها الجدول). المنظر الجانبي: الحساب نفسه لـ "
                                   "{points} قيمة من 0 إلى {maximum}، مع بقاء الحقول الأخرى دون تغيير."),
         "tab.about": "حول التطبيق",
+        "input.survey": "المسح",
         "input.variant": "المتغيّر",
         "input.concept": "مفهوم الدخل (رسم العُشيرات)",
         "button.simulate": "محاكاة",

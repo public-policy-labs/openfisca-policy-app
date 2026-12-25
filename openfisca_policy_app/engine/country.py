@@ -164,6 +164,10 @@ class Country(ABC):
     #: Currency symbol used in units (``DT``, ``FCFA``).
     currency: str = ""
     survey_year: int = 0
+    #: Surveys a visitor may choose (0.15), by year, :attr:`survey_year` (the default) among them. Choosing one
+    #: sets ``Options.year``: the survey and the simulated legislation are then of the same year (the adapter
+    #: reads the data of ``self.year(options)``). Optional: empty or a single year means no choice offered.
+    survey_years: tuple[int, ...] = ()
     #: Aggregates shown by the app, in display order.
     aggregates: tuple[Aggregate, ...] = ()
     #: CEQ income concepts for statistics (Gini, poverty, deciles), in display order.
@@ -207,6 +211,15 @@ class Country(ABC):
     def year(self, options: Options) -> int:
         """Simulated year (reform changes apply from it)."""
         return int(options.year if options.year is not None else self.survey_year)
+
+    def dataset_year(self, options: Options) -> int:
+        """Year of the survey the data of ``options`` come from: the chosen year when :attr:`survey_years`
+        offers a choice, else :attr:`survey_year`."""
+        return self.year(options) if len(self.survey_years) > 1 else int(self.survey_year)
+
+    def survey_label(self, year: int, language: str | None = None) -> str:
+        """Label of the survey of ``year`` in the survey choice (e.g. ``EHCVM 2021``). Optional: the year."""
+        return str(year)
 
     def data_fingerprint(self, options: Options) -> str:
         """Identity of the dataset used under ``options`` (sealed dataset name, hash); part of the cache
