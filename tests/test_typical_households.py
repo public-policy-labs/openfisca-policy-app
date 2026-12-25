@@ -89,6 +89,17 @@ def test_segment_and_rate_target():
     assert T.truncate(steps, ("Missing", "Net wage")) is None
 
 
+def test_stale_segment_from_another_reading():
+    """A segment kept from another reading names incomes the cascade lacks: no ValueError (lab-tunisia, 25/12)."""
+    steps = as_dicts(COUNTRY.cascade(household(), 1000))
+    concepts = T.concepts_of(steps)
+    assert T.current_segment(concepts, ("Labour cost", "Market income")) == (concepts[0], concepts[-1])
+    assert T.current_segment(concepts, ("Net wage", "Market income")) == ("Net wage", concepts[-1])
+    assert T.current_segment(concepts, ("Net wage", "Disposable income")) == ("Net wage", "Disposable income")
+    assert T.current_segment([], ("Labour cost", "Net wage")) is None
+    assert T.rate_target(steps, ("Labour cost", "Consumable income")) == "Consumable income"
+
+
 def test_rates_along_the_grid():
     cascades = T.grid_cascades(COUNTRY, household(), grid(), None, "ceq")
     concepts, areas = T.curves_and_areas(cascades)

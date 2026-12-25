@@ -366,6 +366,17 @@ def read_segment(concepts: Sequence[str], start, end) -> tuple[str, str] | None:
     return concepts[i], concepts[j]
 
 
+def current_segment(concepts: Sequence[str], segment: tuple[str, str] | None) -> tuple[str, str] | None:
+    """``segment`` if both its incomes are among ``concepts``, else re-read against them (:func:`read_segment`).
+    A segment kept from another reading or another unfolding may name incomes the current cascade lacks
+    (e.g. « Labour cost » after switching to a reading that starts at the gross wage)."""
+    if segment is None:
+        return read_segment(concepts, None, None)
+    if segment[0] in concepts and segment[1] in concepts:
+        return segment
+    return read_segment(concepts, segment[0], segment[1])
+
+
 def segment_choices(concepts: Sequence[str], segment: tuple[str, str]) -> tuple[list[str], list[str]]:
     """Incomes offered in « From » (all but the last) and « To » (those after the start)."""
     concepts = list(concepts)
@@ -395,7 +406,7 @@ def rate_target(steps: Sequence[Mapping], segment: tuple[str, str]) -> str:
     """End income of the rates: ``segment[1]``, but never beyond disposable income (imputed steps excluded)."""
     concepts = concepts_of(steps)
     disposable = disposable_concept(steps)
-    if disposable is None or segment[1] not in concepts or disposable not in concepts:
+    if disposable is None or any(c not in concepts for c in (segment[0], segment[1], disposable)):
         return segment[1]
     if concepts.index(segment[1]) > concepts.index(disposable) > concepts.index(segment[0]):
         return disposable

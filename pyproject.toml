@@ -1,6 +1,6 @@
 [project]
 name = "openfisca-policy-app"
-version = "0.15.0"
+version = "0.15.1"
 description = "Generic engine and Shiny interface for country policy-simulation apps built on OpenFisca and openfisca-ceq."
 readme = "README.md"
 license = "AGPL-3.0-or-later"
