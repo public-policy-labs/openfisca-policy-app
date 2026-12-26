@@ -12,7 +12,8 @@ This repository holds no data and no country-specific code. It is public.
 
 Version 0.16.0 adds `python -m openfisca_policy_app.comparer`: snapshot of the typical-household amounts of a country
 app, then comparison of two snapshots (before / after a model release), so that a model session measures the effect on
-the app before publishing. See « Typical households before / after a release » below.
+the app before publishing. See « Typical households before / after a release » below. « About » now shows the legislation
+year, and hides the survey year when the country declares no data fingerprint (no microdata).
 
 Version 0.14.0 adds an optional `links(language)` member to `Country`: the country's pages outside the app (legal
 guide, parameter explorer, sources) as `(label, url)` pairs, listed under « About ». None by default.

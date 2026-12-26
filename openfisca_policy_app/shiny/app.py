@@ -500,11 +500,9 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
 
         @render.ui
         def about():
-            fingerprint = country.data_fingerprint(options()) or t("about.none")
             variant = options().variant
             rows = [(t("about.country"), country_name), (t("about.currency"), country.currency),
-                    (t("about.survey_year"), str(country.dataset_year(options()))),
-                    (t("about.dataset"), fingerprint),
+                    *dataset_rows(country, options(), t),
                     (t("input.variant"), variants.get(variant, variant))]
             stack = (baseline().provenance.get("versions") if generic_tabs else None) or versions(country, system)
             rows.append((t("about.versions"), ", ".join(f"{k} {v}" for k, v in stack.items())))
@@ -518,6 +516,16 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
                 ui.tags.ul(*[ui.tags.li(w) for w in items]) if items else ui.p(t("text.no_warnings")))
 
     return app_ui, server
+
+
+def dataset_rows(country, options, t) -> list[tuple[str, str]]:
+    """« About » rows on the simulated data: legislation year, then survey year and data fingerprint. Without a
+    fingerprint (no microdata, e.g. a typical-households-only instance) the survey year is not shown (0.16)."""
+    fingerprint = country.data_fingerprint(options)
+    rows = [(t("about.legislation_year"), str(country.year(options)))]
+    if fingerprint is not None:
+        rows.append((t("about.survey_year"), str(country.dataset_year(options))))
+    return [*rows, (t("about.dataset"), fingerprint or t("about.none"))]
 
 
 def about_links(country, language, t):
