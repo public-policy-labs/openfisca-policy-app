@@ -519,13 +519,25 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
 
 
 def dataset_rows(country, options, t) -> list[tuple[str, str]]:
-    """« About » rows on the simulated data: legislation year, then survey year and data fingerprint. Without a
-    fingerprint (no microdata, e.g. a typical-households-only instance) the survey year is not shown (0.16)."""
+    """« About » rows on the simulated data: legislation year, then survey year and data fingerprint. The survey year is
+    not shown without microdata (0.16): fingerprint ``None`` (convention of typical-households-only instances), or
+    empty with no data declared to the deployment (``data_files`` and ``data_directories`` empty, 0.16.1)."""
     fingerprint = country.data_fingerprint(options)
     rows = [(t("about.legislation_year"), str(country.year(options)))]
-    if fingerprint is not None:
+    if has_microdata(country, options, fingerprint):
         rows.append((t("about.survey_year"), str(country.dataset_year(options))))
     return [*rows, (t("about.dataset"), fingerprint or t("about.none"))]
+
+
+def has_microdata(country, options, fingerprint) -> bool:
+    if fingerprint is None:
+        return False
+    if fingerprint:
+        return True
+    try:
+        return bool(country.data_files() or country.data_directories(options))
+    except Exception:  # noqa: BLE001 — a broken deployment declaration must not break « About »
+        return True
 
 
 def about_links(country, language, t):
