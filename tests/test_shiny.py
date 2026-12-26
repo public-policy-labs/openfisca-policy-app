@@ -248,3 +248,19 @@ def test_app_offers_the_survey_choice_only_when_several_years(country):
     assert 'id="survey_year"' in page and f'value="{country.survey_year - 1}"' in page
     # The editor follows the chosen year: rendered by the server, not in the static page.
     assert 'id="legislation_editor"' in page and params.field_id("taxes.vat.rate") not in page
+
+
+def test_about_hides_the_survey_year_without_microdata(country):
+    from openfisca_policy_app.shiny.app import dataset_rows
+
+    options = country.default_options()
+    rows = dict(dataset_rows(country, options, lambda key: key))
+    assert rows["about.legislation_year"] == str(country.year(options))
+    assert rows["about.survey_year"] == str(country.dataset_year(options))
+
+    class NoData(type(country)):
+        def data_fingerprint(self, options):
+            return None
+
+    rows = dict(dataset_rows(NoData(), options, lambda key: key))
+    assert "about.survey_year" not in rows and rows["about.dataset"] == "about.none"
