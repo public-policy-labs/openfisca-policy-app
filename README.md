@@ -10,6 +10,10 @@ This repository holds no data and no country-specific code. It is public.
 
 ## Status
 
+Version 0.16.0 adds `python -m openfisca_policy_app.comparer`: snapshot of the typical-household amounts of a country
+app, then comparison of two snapshots (before / after a model release), so that a model session measures the effect on
+the app before publishing. See « Typical households before / after a release » below.
+
 Version 0.14.0 adds an optional `links(language)` member to `Country`: the country's pages outside the app (legal
 guide, parameter explorer, sources) as `(label, url)` pairs, listed under « About ». None by default.
 
@@ -152,6 +156,23 @@ identified by its commit); statistics (Gini, deciles) are not re-checked, only a
 
 Labels are never hard-coded: every displayed text is a catalog key (`fr` is the reference language;
 `Catalog.missing("en")` lists what is left to translate).
+
+## Typical households before / after a release
+
+```sh
+POLICY_APP_COUNTRY=senegal python -m openfisca_policy_app.comparer snapshot /tmp/before.json
+# install the candidate release of the model (or of the adapter) in the same environment, then:
+POLICY_APP_COUNTRY=senegal python -m openfisca_policy_app.comparer snapshot /tmp/after.json
+python -m openfisca_policy_app.comparer compare /tmp/before.json /tmp/after.json [--max 20] [--tolerance 0.01] [--markdown]
+```
+
+A snapshot holds every reading of the adapter for every predefined typical household, on a grid of wages around the
+household's wage (0 and 0.5 to 30 times it), each step and component amount rounded to the cent, with the country, the
+simulated year and the versions of the stack. The options are the adapter's defaults, so the environment of the app
+(`POLICY_APP_YEAR`, `POLICY_APP_MICRODATA`…) applies. `compare` prints the changed versions, the number of differences
+and the first ones (`--markdown`: a table for a pull request); it exits with 1 when an amount is missing on one side or
+differs by more than the tolerance. French aliases: `calculer`, `comparer`. Without microdata the snapshot is light
+(well under a minute); an adapter that reads a survey for its cascades loads it once.
 
 ## Generic interface
 
