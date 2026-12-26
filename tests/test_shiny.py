@@ -254,9 +254,14 @@ def test_about_hides_the_survey_year_without_microdata(country):
     from openfisca_policy_app.shiny.app import dataset_rows
 
     options = country.default_options()
-    rows = dict(dataset_rows(country, options, lambda key: key))
+    class Versioned(type(country)):
+        def data_fingerprint(self, options):
+            return "survey-2024-abc"
+
+    rows = dict(dataset_rows(Versioned(), options, lambda key: key))
     assert rows["about.legislation_year"] == str(country.year(options))
     assert rows["about.survey_year"] == str(country.dataset_year(options))
+    assert rows["about.dataset"] == "survey-2024-abc"
 
     class NoData(type(country)):
         def data_fingerprint(self, options):
@@ -264,3 +269,11 @@ def test_about_hides_the_survey_year_without_microdata(country):
 
     rows = dict(dataset_rows(NoData(), options, lambda key: key))
     assert "about.survey_year" not in rows and rows["about.dataset"] == "about.none"
+
+    class Declared(type(country)):          # unversioned data declared to the deployment: survey year kept
+        def data_files(self):
+            return {"survey": "/data/survey.parquet"}
+
+    assert country.data_fingerprint(options) == "" and country.data_files() == {}
+    assert "about.survey_year" not in dict(dataset_rows(country, options, lambda key: key))
+    assert "about.survey_year" in dict(dataset_rows(Declared(), options, lambda key: key))
