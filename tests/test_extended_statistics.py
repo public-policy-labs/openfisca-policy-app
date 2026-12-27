@@ -58,8 +58,28 @@ def test_extended_statistics_on_a_hand_made_case():
 
 def test_tables_and_export(country):
     result = simulate(country, changes={"taxes.vat.rate": 0.2})
-    assert list(result.winners_table("fr").columns)[:3] == ["Décile", "Gagnants (%)", "Perdants (%)"]
+    assert list(result.winners_table("fr").columns)[:4] == ["Décile", "Gagnants (%)", "Gagnants : plus de 5 % (%)",
+                                                            "Perdants (%)"]
     assert list(result.progressivity_table("en").iloc[:, 0]) == ["Income tax", "VAT", "Basic income"]
     assert "TVA" in result.incidence_table("reform", "fr").columns
     assert set(result.to_dict()["statistics"]["extended"]) == {"incidence", "progressivity", "redistribution",
                                                                "winners"}
+
+
+def test_gain_and_loss_over_5_pct_on_a_hand_made_case():
+    # four one-person households, equal weights, same ranking income (one decile): +4 %, +10 %, -10 %, unchanged
+    out = extended_statistics(
+        rank_income=np.full(4, 50.0), instruments={},
+        welfare_baseline=np.array([100.0, 100.0, 100.0, 100.0]), welfare_reform=np.array([104.0, 110.0, 90.0, 100.0]),
+        incomes={}, household_weight=np.ones(4), people=np.ones(4))
+    row = out["winners"].iloc[0]
+    assert len(out["winners"]) == 1
+    assert row["winners_pct"] == 50.0 and row["gain_over_5_pct"] == 25.0
+    assert row["losers_pct"] == 25.0 and row["loss_over_5_pct"] == 25.0
+    assert row["unchanged_pct"] == 25.0
+
+
+def test_over_5_pct_shares_are_subsets(country):
+    winners = simulate(country, changes={"taxes.vat.rate": 0.2}).extended["winners"]
+    assert (winners["loss_over_5_pct"] <= winners["losers_pct"] + 1e-9).all()
+    assert (winners["gain_over_5_pct"] == 0).all()

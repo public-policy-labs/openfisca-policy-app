@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+import numpy as np
 import pandas as pd
 from openfisca_ceq.tools import statistics as ceq
 
@@ -53,7 +54,11 @@ def to_records(stats: dict) -> dict:
 
 INCIDENCE_GROUPS = ("direct_taxes", "contributions", "indirect_taxes", "direct_transfers", "indirect_subsidies",
                     "in_kind")
-WINNERS_COLUMNS = ("winners_pct", "losers_pct", "unchanged_pct", "mean_change_per_capita")
+WINNERS_COLUMNS = ("winners_pct", "gain_over_5_pct", "losers_pct", "loss_over_5_pct", "unchanged_pct",
+                   "mean_change_per_capita")
+#: Relative change (share of the baseline welfare per capita) above which a winner or loser counts among those who gain
+#: or lose "more than 5 %" (PolicyEngine's ``IntraDecileImpact`` split, LAB-16 / B2).
+LARGE_CHANGE = 0.05
 
 
 def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object, object]], welfare_baseline,
@@ -73,7 +78,9 @@ def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object
     index, baseline and reform; Kakwani > 0 is progressive for a tax and for a benefit), ``redistribution``
     (concept -> Gini, concentration along the ranking concept, Reynolds-Smolensky = Gini of the ranking
     concept minus concentration, reranking = Gini minus concentration) and ``winners`` (decile ->
-    :data:`WINNERS_COLUMNS`).
+    :data:`WINNERS_COLUMNS`; ``gain_over_5_pct`` and ``loss_over_5_pct`` are the shares of people whose change exceeds
+    :data:`LARGE_CHANGE` of their baseline welfare per capita, a subset of winners and losers; with a baseline
+    welfare of zero or less, every winner or loser counts there).
     """
     weights = ceq.person_weights(household_weight, people)
     rank = ceq.per_capita(rank_income, people)
@@ -111,14 +118,18 @@ def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object
     redistribution = pd.DataFrame.from_dict(rows, orient="index")
     redistribution.index.name = "concept"
 
-    change = ceq.per_capita(welfare_reform, people) - ceq.per_capita(welfare_baseline, people)
-    frame = pd.DataFrame({"decile": deciles, "w": weights, "change": change})
+    base = ceq.per_capita(welfare_baseline, people)
+    change = ceq.per_capita(welfare_reform, people) - base
+    large = np.where(base > 0, np.abs(change) > LARGE_CHANGE * np.where(base > 0, base, 1.0), True)
+    frame = pd.DataFrame({"decile": deciles, "w": weights, "change": change, "large": large})
     rows = {}
     for decile, group in frame.groupby("decile"):
         total = group["w"].sum()
         shares = {key: 100.0 * group.loc[mask, "w"].sum() / total if total else float("nan")
                   for key, mask in (("winners_pct", group["change"] > tolerance),
+                                    ("gain_over_5_pct", (group["change"] > tolerance) & group["large"]),
                                     ("losers_pct", group["change"] < -tolerance),
+                                    ("loss_over_5_pct", (group["change"] < -tolerance) & group["large"]),
                                     ("unchanged_pct", group["change"].abs() <= tolerance))}
         rows[int(decile)] = {**shares, "mean_change_per_capita": ceq.weighted_mean(group["change"], group["w"])}
     winners = pd.DataFrame.from_dict(rows, orient="index", columns=list(WINNERS_COLUMNS))

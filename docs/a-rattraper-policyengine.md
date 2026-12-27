@@ -42,8 +42,8 @@ multilingue.
 
 | # | Fonction | Chez PolicyEngine | Chez nous |
 |---|---|---|---|
-| B1 | **Ménages types** : calcul pour un ménage décrit à la main, même réforme que la population | `calculate_household` avec le même dictionnaire de réforme (vu) | Seulement dans ceq-tunisie-shiny (cas types, Tunisie) ; à généraliser en crochet |
-| B2 | **Gagnants et perdants** par décile (part des ménages qui gagnent / perdent plus de x %) | Sortie `IntraDecileImpact` (vu) | Moyennes par décile seulement |
+| B1 | **Ménages types** : calcul pour un ménage décrit à la main, même réforme que la population | `calculate_household` avec le même dictionnaire de réforme (vu) | **Fait** : contrat Cas types (`docs/cas-types-contrat.md`), bloc Réforme propre, aux mêmes champs et à la même classe `Reform` que l'onglet Réforme (0.10) ; six pays (sn, ml, ci, py, ma, tn) |
+| B2 | **Gagnants et perdants** par décile (part des ménages qui gagnent / perdent plus de x %) | Sortie `IntraDecileImpact` (vu) | **Fait** : part des gagnants, perdants et inchangés par décile (0.3), dont gain ou perte de plus de 5 % (0.19, LAB-16) |
 | B3 | **Sorties typées** réutilisables hors de l'interface (agrégat, variation d'agrégat, impact par décile) | `Aggregate`, `ChangeAggregate`, `IntraDecileImpact`, `economic_impact_analysis()` (vu) | Tableaux construits dans `SimulationResult` ; à typer pour les comparer aussi à l'oracle |
 | B4 | **Analyse par région** (et par groupe : milieu, âge, sexe du chef) | « Regional analysis » (vu) | Rien ; les enquêtes ont pourtant région et milieu |
 | B5 | **Réformes structurelles** (ajouter ou retirer un dispositif), pas seulement des valeurs de paramètres | Réformes structurelles annoncées dans l'article JOSS (vu) | Paramétrique seulement |

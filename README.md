@@ -138,7 +138,7 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `variants` (0.2) | values of `Options.variant`, labels under `variant.<value>`; default `("reference",)` |
 | `parameter_sections` (0.2) | `ParameterSection(label, parameters)`: parameters, scales or nodes offered for editing; default none |
 | `warnings(options, language)` (0.2) | texts shown next to the results (conventions, model or data limits); default none |
-| `rank_concept`, `welfare_concept`, `change_tolerance`, `extended_statistics(scenario)` (0.3) | incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers; defaults: first concept ranks, last concept measures gains, 1 currency unit; return `{}` to opt out |
+| `rank_concept`, `welfare_concept`, `change_tolerance`, `extended_statistics(scenario)` (0.3) | incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers (with the shares gaining or losing over 5 %, 0.19); defaults: first concept ranks, last concept measures gains, 1 currency unit; return `{}` to opt out |
 | `data_files()`, `data_directories(options)`, `data_problems(options)` (0.13) | deployment only: survey files by `raw_data.ini` key, or sealed dataset directories (`DataDirectory`), and reasons to refuse deploying; default none |
 | `lineage(options)`, `targets(options)`, `target_value(scenario, target)` (0.12) | data debugging tools only: lineage of the input columns (`ColumnLineage`) and external figures to match (`Target`, weighted `sum` or `count`); default none |
 
