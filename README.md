@@ -15,6 +15,11 @@ app, then comparison of two snapshots (before / after a model release), so that 
 the app before publishing. See « Typical households before / after a release » below. « About » now shows the legislation
 year, and hides the survey year when the country declares no data fingerprint (no microdata; 0.16.1: also an empty fingerprint when no data is declared to the deployment).
 
+Version 0.17.0 writes one anonymous usage line per Shiny session when served by `python -m openfisca_policy_app.shiny`
+(`[usage] session visitor=<code> automated=yes|no`): the visitor code is a keyed hash of the client address with a random
+in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
+`POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
+
 Version 0.14.0 adds an optional `links(language)` member to `Country`: the country's pages outside the app (legal
 guide, parameter explorer, sources) as `(label, url)` pairs, listed under « About ». None by default.
 
