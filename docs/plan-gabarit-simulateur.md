@@ -8,6 +8,11 @@ Cas types (Sénégal, Mali, Côte d'Ivoire, Paraguay, Maroc, Tunisie) a donc dé
 
 ## Étapes révisées (une PR chacune)
 
+Avancement (27/12/2026) : étapes 0 et 1 faites (#37, #38, v0.18.0) ; **étape 6 faite** (morocco#4 : parité sur trois
+cas calculés à la main, célibataire à 6 000 et 30 000 DH, couple avec deux enfants à 10 000 DH, et contrôle navigateur
+du simulateur) ; étape 5 (mise en ligne) en attente de l'accord de l'hébergeur ; étapes 2, 3, 4 et 7 à faire (pour la 3, le tableau des
+marches porte déjà une colonne mensuelle ; restent la bascule des figures et l'affichage par personne).
+
 | # | Contenu | Effort | Acceptation |
 |---|---|---|---|
 | 0 | Section « Mode simulateur » dans `cas-types-contrat.md` (ce qui change, options facultatives ci-dessous) | S | relu |
