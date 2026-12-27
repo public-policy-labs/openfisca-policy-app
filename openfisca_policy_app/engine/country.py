@@ -230,6 +230,17 @@ class Country(ABC):
         key. Empty for a country without data versioning."""
         return ""
 
+    def data_manifest(self, options: Options) -> dict | None:
+        """Manifest of the sealed dataset used under ``options``, as stored (``dataset_releases`` v1 or ``fiche.json``
+        of ceq-tunisie), shown by the « Data » page (:mod:`openfisca_policy_app.engine.data_sheet`). Optional (0.22):
+        ``None`` by default."""
+        return None
+
+    def data_description(self, options: Options, language: str | None = None) -> list[tuple[str, str]]:
+        """Rows ``(label, text)`` describing the survey of ``options`` (producer, field period, coverage, sample
+        design), shown first on the « Data » page. Optional (0.22): none by default."""
+        return []
+
     def cache_content(self, options: Options, changes: dict[str, float]) -> dict:
         """What the cache key hashes (see :func:`openfisca_policy_app.engine.cache.cache_key`)."""
         return {"options": options.to_dict(), "changes": sorted(changes.items()),
@@ -372,6 +383,18 @@ class Country(ABC):
             {c.variable: values(c.variable, BASELINE) for c in self.income_concepts},
             values(self.weights[self.household_entity], BASELINE), values(self.people_variable, BASELINE),
             self.change_tolerance)
+
+    def sample(self, scenario: Scenario) -> dict:
+        """Size of the sample and population it represents (« Data » page): ``households``, ``people`` (sample) and
+        ``households_represented``, ``people_represented`` (sums of household weights, and of weights times people).
+        ``{}`` when the household weight or the number of people cannot be read."""
+        try:
+            weight = self.household_values(scenario, self.weights[self.household_entity], BASELINE)
+            people = self.household_values(scenario, self.people_variable, BASELINE)
+        except Exception:  # noqa: BLE001 -- adapters with their own statistics may not expose these variables
+            return {}
+        return {"households": int(len(weight)), "people": float(people.sum()),
+                "households_represented": float(weight.sum()), "people_represented": float((weight * people).sum())}
 
     def number_of_households(self, scenario: Scenario) -> int:
         return int(scenario.simulations[BASELINE].populations[self.household_entity].count)

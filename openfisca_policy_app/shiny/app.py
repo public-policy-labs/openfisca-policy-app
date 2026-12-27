@@ -40,6 +40,7 @@ from openfisca_policy_app.engine import (
     Country,
     ResultCache,
     cache_key,
+    data_sheet,
     disclosure,
     load_country,
     simulate,
@@ -50,6 +51,7 @@ from openfisca_policy_app.engine.background import Cancelled, ComputationFailed,
 from openfisca_policy_app.engine.formatting import format_number
 from openfisca_policy_app.engine.provenance import script_filename
 from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params, scenario
+from openfisca_policy_app.shiny import data_page as data_page_ui
 from openfisca_policy_app.shiny.panels import Panel, checked, country_panels, installed_panels, placed
 from openfisca_policy_app.shiny.texts import interface_texts
 from openfisca_policy_app.shiny.typical_households import panel as typical_panel
@@ -279,7 +281,8 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
                        class_="d-flex gap-2"),
                 ui.p(t("text.download_script"), class_="text-muted small"),
             ),
-        )] if generic_tabs else []
+        ),
+        ui.nav_panel(t("tab.data"), ui.output_ui("data_page"))] if generic_tabs else []
     sidebar = ui.sidebar(
         scenario.block(scenario.DATASET, t("block.dataset"),
                        ui.output_ui("dataset_note"),
@@ -536,6 +539,12 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         @render.download_button(filename=lambda: script_filename(reform()))
         def download_script():
             yield reform().reproduction_script()
+
+        @render.ui
+        def data_page():
+            result = baseline() if baseline_task.status() == "success" else None
+            sheet = data_sheet(country, options(), result, language)
+            return data_page_ui.page(sheet, t, lambda key: country.label(key, language), country.currency, language)
 
         @render.ui
         def about():
