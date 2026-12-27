@@ -20,6 +20,14 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.21.0 adds a **disclosure control** of the results drawn from microdata (LAB-12): a figure computed on fewer
+than 10 households of the sample (decile row, poverty headcount, share of winners or losers in a decile) is withheld,
+`—` on screen and `NaN` in the export, together with the shares that would let it be recomputed (winners, losers and
+unchanged sum to 100 %). A count of zero is shown. The threshold is `Country.min_cell_size` (10 by default; `0` for
+synthetic or public data); the deployment may raise it with `POLICY_APP_MIN_CELL_SIZE`. The export carries
+`disclosure` (threshold, number of masked cells); the household counts never leave the engine. See
+`openfisca_policy_app/engine/disclosure.py`.
+
 Version 0.20.0 links the two instances of one address per country (LAB-29): the open instance (typical households, at
 `/`) and the instance on microdata (behind a sign-in, at `/donnees/`). Set `POLICY_APP_MICRODATA_URL=/donnees/` on the
 open one and `POLICY_APP_TYPICAL_URL=/` on the other: a link in the navigation bar and under « About » leads to the

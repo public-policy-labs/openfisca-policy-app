@@ -164,6 +164,8 @@ def build_simulation(system, data: dict, period: str):
 
 class FakeCountry(Country):
     code = "xx"
+    #: Synthetic data: no disclosure control (LAB-12).
+    min_cell_size = 0
     name = "country.name"
     currency = "XX$"
     survey_year = YEAR_
