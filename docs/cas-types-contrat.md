@@ -109,6 +109,33 @@ lecture unique).
   le ramène au revenu disponible et l'indique sous la figure (`rate_target`).
 - Cache des grilles par (variante, lecture, cas sans salaire, maximum), 16 entrées, dans la session.
 
+## 6 ter. Mode simulateur (gabarit de simulateur individuel)
+
+Décision de l'utilisateur (21/12/2026, plan `docs/plan-gabarit-simulateur.md`) : un **simulateur individuel** est ce
+même onglet, servi seul dans une app publique, où la personne saisit sa propre situation. Il n'y a **ni contrat séparé
+ni calcul nouveau** : tout adaptateur qui implémente le présent contrat a déjà son simulateur, au déploiement près.
+
+Ce qui change par rapport à l'onglet d'un lab :
+
+- **App autonome** : `create_simulator_app(country)` / `python -m openfisca_policy_app.simulator` ; onglets « Cas
+  types » et « À propos » seulement (ni onglets génériques, ni panneaux du pays, ni bloc « Données », ni calcul
+  d'enquête) ; « À propos » ne montre ni enquête ni empreinte de données.
+- **Formulaire « Composition » ouvert d'emblée** et cas **« personnalisé »** sélectionné par défaut (champs préremplis
+  avec le premier cas du pays) ; les cas prédéfinis restent proposés comme exemples.
+- **Aucune donnée servie** : un simulateur est public, sans Keycloak (accord hébergeur requis pour le servir sans
+  oauth2-proxy). Les marches `imputed` restent permises mais l'adaptateur doit pouvoir calculer sans microdonnées
+  (`POLICY_APP_MICRODATA=0`).
+- Langues, RTL, réforme du bloc « Réforme » (si `typical_reform` n'est pas `False`) : inchangés.
+
+Options facultatives, chacune une étape ultérieure (aucune obligatoire pour un pays) :
+
+- **saisie par le net** (étape 2) : bissection générique sur la grille pour trouver le salaire dont un revenu donné de
+  la cascade vaut le montant saisi ; le pays peut nommer le revenu cible ;
+- **mensuel / annuel, par personne** (étape 3) : bascule d'affichage, les `Step` restent annuels du ménage ;
+- **références légales par marche** (étape 4) : champ facultatif `Step.reference` (libellé, url, date) affiché dans le
+  tableau des marches ; registre des désaccords (`Country.disagreements()` facultatif) sous « À propos » ;
+- **déploiement** (étape 5) : `LAB_APP=simulator` dans `lab.env` choisit le module lancé.
+
 ## 7. Questions à trancher (avec options et recommandation)
 
 **Q1. Formulaire de composition : déclaratif (`Field`) ou UI fournie par le pays ?**
