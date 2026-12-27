@@ -82,9 +82,9 @@ def winners(result, language: str | None = None) -> pd.DataFrame:
     if table.empty:
         return table
     out = table[[table.columns[0]]].copy()
-    for column in table.columns[1:4]:
+    for column in table.columns[1:-1]:
         out[column] = [format_number(v, language, 1) for v in table[column]]
-    out[table.columns[4]] = [format_number(v, language, 0, sign=True) for v in table[table.columns[4]]]
+    out[table.columns[-1]] = [format_number(v, language, 0, sign=True) for v in table[table.columns[-1]]]
     return out
 
 

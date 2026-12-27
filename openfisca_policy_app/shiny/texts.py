@@ -110,7 +110,8 @@ SHINY_CATALOG = Catalog({
                            "prestation, négatif pour un impôt. Personnes classées par revenu par tête, déciles de "
                            "population."),
         "text.winners": ("Gagnant ou perdant : variation de « {concept} » par tête supérieure à {tolerance} "
-                         "{currency} par an en valeur absolue."),
+                         "{currency} par an en valeur absolue ; « plus de 5 % » : variation supérieure à 5 % "
+                         "de ce revenu par tête."),
         "text.progressivity": ("Kakwani positif = progressif (impôt : concentration moins Gini de « {concept} » ; "
                                "prestation : Gini moins concentration)."),
         "about.country": "Pays",
@@ -241,7 +242,7 @@ SHINY_CATALOG = Catalog({
         "text.incidence": ("Weighted sum of the instrument over the income of the decile; positive for a benefit, "
                            "negative for a tax. People ranked by income per capita, population deciles."),
         "text.winners": ("Winner or loser: change in “{concept}” per capita above {tolerance} {currency} per year in "
-                         "absolute value."),
+                         "absolute value; “over 5%”: change above 5% of that income per capita."),
         "text.progressivity": ("Positive Kakwani = progressive (tax: concentration minus Gini of “{concept}”; "
                                "benefit: Gini minus concentration)."),
         "about.country": "Country",
@@ -374,7 +375,7 @@ SHINY_CATALOG = Catalog({
                            "negativa para un impuesto. Personas ordenadas por ingreso per cápita, "
                            "deciles de población."),
         "text.winners": ("Ganador o perdedor: variación de «{concept}» per cápita mayor a {tolerance} {currency} por "
-                         "año en valor absoluto."),
+                         "año en valor absoluto; «más del 5 %»: variación mayor al 5 % de ese ingreso per cápita."),
         "text.progressivity": ("Kakwani positivo = progresivo (impuesto: concentración menos Gini de «{concept}»; "
                                "prestación: Gini menos concentración)."),
         "about.country": "País",
@@ -504,7 +505,7 @@ SHINY_CATALOG = Catalog({
         "text.incidence": ("المجموع المرجَّح للأداة منسوبًا إلى دخل العُشير؛ موجب بالنسبة إلى منفعة، وسالب بالنسبة إلى "
                            "ضريبة. الأفراد مرتّبون حسب الدخل للفرد، وعُشيرات السكان."),
         "text.winners": ("رابح أو خاسر: تغيّر «{concept}» للفرد يتجاوز {tolerance} {currency} في السنة بالقيمة "
-                         "المطلقة."),
+                         "المطلقة؛ «أكثر من 5%»: تغيّر يتجاوز 5% من هذا الدخل للفرد."),
         "text.progressivity": ("كاكواني موجب = تصاعدي (الضريبة: التركّز ناقص جيني «{concept}»؛ المنفعة: جيني ناقص "
                                "التركّز)."),
         "about.country": "البلد",
