@@ -20,6 +20,16 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.18.0 adds the **individual simulator** (step 1 of `docs/plan-gabarit-simulateur.md`): any adapter of the
+typical households contract is served alone, « Typical households » and « About » only, composition form open and custom
+case selected, no survey:
+
+```sh
+POLICY_APP_COUNTRY=mali POLICY_APP_MICRODATA=0 python -m openfisca_policy_app.simulator --port 8000
+```
+
+(`create_simulator_app(country)` in Python; `docs/cas-types-contrat.md`, section « Mode simulateur ».)
+
 Version 0.14.0 adds an optional `links(language)` member to `Country`: the country's pages outside the app (legal
 guide, parameter explorer, sources) as `(label, url)` pairs, listed under « About ». None by default.
 
