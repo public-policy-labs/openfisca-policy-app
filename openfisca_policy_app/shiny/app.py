@@ -58,6 +58,10 @@ COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE
 BACKGROUND_VARIABLE, TIMEOUT_VARIABLE = "POLICY_APP_BACKGROUND", "POLICY_APP_TIMEOUT"
 #: ``0`` hides the generic baseline and reform tabs (the country's panels replace them).
 GENERIC_TABS_VARIABLE = "POLICY_APP_GENERIC_TABS"
+#: One address per country (0.20, LAB-29): the open instance (typical households, at ``/``) and the instance on
+#: microdata (behind a sign-in, at ``/donnees/``) link to each other. On the open instance, the address of the instance
+#: on microdata; on that one, the address of the open instance. Unset: no link.
+MICRODATA_URL_VARIABLE, TYPICAL_URL_VARIABLE = "POLICY_APP_MICRODATA_URL", "POLICY_APP_TYPICAL_URL"
 #: Languages offered to the visitor (comma-separated, default first) and the query parameter that picks one.
 LANGUAGES_VARIABLE, LANGUAGE_PARAMETER = "POLICY_APP_LANGUAGES", "lang"
 #: Name of each language in itself, for the language switcher.
@@ -162,6 +166,24 @@ def language_switcher(language: str, languages) -> ui.Tag | None:
                     for x in languages], class_="suite-langues")
 
 
+def instance_links(language: str, t) -> list[tuple[str, str]]:
+    """(label, address) of the other instance of the country (:data:`MICRODATA_URL_VARIABLE`,
+    :data:`TYPICAL_URL_VARIABLE`), the visitor's language kept by ``?lang=``."""
+    out = []
+    for variable, key in ((MICRODATA_URL_VARIABLE, "link.microdata"), (TYPICAL_URL_VARIABLE, "link.typical")):
+        url = os.environ.get(variable, "").strip()
+        if url:
+            out.append((t(key), f"{url}{'&' if '?' in url else '?'}{LANGUAGE_PARAMETER}={language}"))
+    return out
+
+
+def instance_switch(links) -> ui.Tag | None:
+    """Links of the navigation bar to the other instance (none without one)."""
+    if not links:
+        return None
+    return ui.div(*[ui.a(label, href=url, class_="suite-instance") for label, url in links], class_="suite-instances")
+
+
 # Empty icon: without it the browser asks for /favicon.ico, which the app does not serve (404 in the console).
 NO_FAVICON = ui.tags.link(rel="icon", href="data:,")
 
@@ -188,6 +210,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
     if not generic_tabs and not panels:
         raise ValueError("generic_tabs=False needs at least one extra panel")
     country_name = t(country.name)
+    siblings = instance_links(language, t)
     system = country.reference_system()
     defaults = country.default_options()
     year = country.year(defaults)
@@ -272,7 +295,8 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         *[panel.nav for panel in panels],
         ui.nav_panel(t("tab.about"), ui.output_ui("about")),
         ui.nav_spacer(),
-        ui.nav_control(ui.div(language_switcher(language, languages), ui.input_dark_mode(id="mode"),
+        ui.nav_control(ui.div(instance_switch(siblings), language_switcher(language, languages),
+                              ui.input_dark_mode(id="mode"),
                               class_="suite-reglages")),
         sidebar=sidebar,
         # Header of the suite (brand + context), as in tbs-explorer; style sheet of the suite (SUITE_CSS).
@@ -524,7 +548,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
             items = country.warnings(options(), language)
             return ui.div(
                 ui.tags.table(*[ui.tags.tr(ui.tags.th(k), ui.tags.td(v)) for k, v in rows], class_="table"),
-                about_links(country, language, t),
+                about_links(country, language, t, siblings),
                 ui.h5(t("text.warnings")),
                 ui.tags.ul(*[ui.tags.li(w) for w in items]) if items else ui.p(t("text.no_warnings")))
 
@@ -553,13 +577,15 @@ def has_microdata(country, options, fingerprint) -> bool:
         return True
 
 
-def about_links(country, language, t):
-    """List of the country's outside pages (:meth:`Country.links`), or nothing when it declares none."""
+def about_links(country, language, t, siblings=()):
+    """List of the other instance of the country (same tab) and of the country's outside pages
+    (:meth:`Country.links`, new tab), or nothing when there is none."""
     links = country.links(language)
-    if not links:
+    if not links and not siblings:
         return None
-    return ui.div(ui.h5(t("about.links")), ui.tags.ul(*[
-        ui.tags.li(ui.tags.a(label, href=url, target="_blank", rel="noopener")) for label, url in links]))
+    return ui.div(ui.h5(t("about.links")), ui.tags.ul(
+        *[ui.tags.li(ui.tags.a(label, href=url)) for label, url in siblings],
+        *[ui.tags.li(ui.tags.a(label, href=url, target="_blank", rel="noopener")) for label, url in links]))
 
 
 def __getattr__(name):

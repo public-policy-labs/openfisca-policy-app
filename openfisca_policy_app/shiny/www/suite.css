@@ -87,6 +87,9 @@ body { background: var(--tbs-papier); }
 .suite-reglages { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; }
 .suite-reglages .form-check, .suite-reglages .shiny-input-container { margin-bottom: 0; }
 .suite-reglages .shiny-input-container { width: auto; }
+.suite-instances { display: flex; gap: 8px; }
+.suite-instance { color: var(--tbs-lien); text-decoration: none; font-weight: 600; }
+.suite-instance:hover { text-decoration: underline; }
 .suite-langues { display: flex; gap: 8px; }
 .suite-langue { color: var(--tbs-texte-doux); text-decoration: none; }
 .suite-langue:hover { color: var(--tbs-lien); }

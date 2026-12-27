@@ -20,6 +20,12 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.20.0 links the two instances of one address per country (LAB-29): the open instance (typical households, at
+`/`) and the instance on microdata (behind a sign-in, at `/donnees/`). Set `POLICY_APP_MICRODATA_URL=/donnees/` on the
+open one and `POLICY_APP_TYPICAL_URL=/` on the other: a link in the navigation bar and under « About » leads to the
+other instance, the visitor's language kept (`?lang=`). Behind the proxy, Shiny accepts the WebSocket only if the proxy
+sends the original host (`Host` and `X-Forwarded-Host`).
+
 Version 0.18.0 adds the **individual simulator** (step 1 of `docs/plan-gabarit-simulateur.md`): any adapter of the
 typical households contract is served alone, « Typical households » and « About » only, composition form open and custom
 case selected, no survey:

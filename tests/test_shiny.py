@@ -277,3 +277,18 @@ def test_about_hides_the_survey_year_without_microdata(country):
     assert country.data_fingerprint(options) == "" and country.data_files() == {}
     assert "about.survey_year" not in dict(dataset_rows(country, options, lambda key: key))
     assert "about.survey_year" in dict(dataset_rows(Declared(), options, lambda key: key))
+
+
+def test_open_and_microdata_instances_link_to_each_other(country, monkeypatch):
+    """One address per country (LAB-29): each instance links to the other, the visitor's language kept."""
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import create_app
+
+    assert "suite-instance" not in _page(create_app(country, "fr"))
+    monkeypatch.setenv("POLICY_APP_MICRODATA_URL", "/donnees/")
+    page = _page(create_app(country, languages=["fr", "ar"]), "lang=ar")
+    assert 'href="/donnees/?lang=ar"' in page and "تحليلات البيانات الجزئية" in page
+    monkeypatch.delenv("POLICY_APP_MICRODATA_URL")
+    monkeypatch.setenv("POLICY_APP_TYPICAL_URL", "/?x=1")
+    page = _page(create_app(country, "fr"))
+    assert 'href="/?x=1&amp;lang=fr"' in page and "Cas types (accès libre)" in page
