@@ -6,7 +6,10 @@ Fixed schema, shared by every country:
   the per-capita income), ``gini`` (person-weighted, on per-capita income) and ``headcount`` (share of
   people under the poverty line; ``nan`` without a line);
 - ``deciles``: concept -> table indexed by decile (1 to 10, people ranked by per-capita income of that
-  concept), columns ``mean_per_capita`` and ``population_share_pct``.
+  concept), columns ``mean_per_capita`` and ``population_share_pct``;
+- ``counts`` (optional, LAB-12): unweighted numbers of households behind the cells, read by the disclosure control
+  (:mod:`openfisca_policy_app.engine.disclosure`) and dropped by it: ``deciles`` (concept -> households by decile)
+  and ``poor`` (concept -> households under the poverty line, absent without a line). Never exported.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ def ceq_statistics(incomes: Mapping[str, object], household_weight, people,
     ``people`` (persons per household)."""
     poverty_lines = poverty_lines or {}
     weights = ceq.person_weights(household_weight, people)
-    rows, deciles = {}, {}
+    rows, deciles, decile_counts, poor_counts = {}, {}, {}, {}
     for concept, values in incomes.items():
         per_capita = ceq.per_capita(values, people)
         line = poverty_lines.get(concept)
@@ -36,11 +39,15 @@ def ceq_statistics(incomes: Mapping[str, object], household_weight, people,
             "gini": ceq.gini(per_capita, weights),
             "headcount": float("nan") if line is None else ceq.headcount(per_capita, line, weights),
         }
-        table = ceq.decile_table(per_capita, ceq.decile_labels(per_capita, weights), weights)
+        if line is not None:
+            poor_counts[concept] = int((np.asarray(per_capita) < line).sum())
+        labels = ceq.decile_labels(per_capita, weights)
+        table = ceq.decile_table(per_capita, labels, weights)
         deciles[concept] = table.rename(columns={"mean": "mean_per_capita"})[list(DECILE_COLUMNS)]
+        decile_counts[concept] = pd.Series(labels).value_counts().reindex(table.index, fill_value=0)
     summary = pd.DataFrame.from_dict(rows, orient="index", columns=list(SUMMARY_COLUMNS))
     summary.index.name = "concept"
-    return {"summary": summary, "deciles": deciles}
+    return {"summary": summary, "deciles": deciles, "counts": {"deciles": decile_counts, "poor": poor_counts}}
 
 
 def to_records(stats: dict) -> dict:
@@ -59,6 +66,8 @@ WINNERS_COLUMNS = ("winners_pct", "gain_over_5_pct", "losers_pct", "loss_over_5_
 #: Relative change (share of the baseline welfare per capita) above which a winner or loser counts among those who gain
 #: or lose "more than 5 %" (PolicyEngine's ``IntraDecileImpact`` split, LAB-16 / B2).
 LARGE_CHANGE = 0.05
+#: Disjoint groups of households by change, whose unweighted counts feed the disclosure control (LAB-12).
+CHANGE_GROUPS = ("gain_over_5", "gain_under_5", "unchanged", "loss_under_5", "loss_over_5")
 
 
 def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object, object]], welfare_baseline,
@@ -80,7 +89,8 @@ def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object
     concept minus concentration, reranking = Gini minus concentration) and ``winners`` (decile ->
     :data:`WINNERS_COLUMNS`; ``gain_over_5_pct`` and ``loss_over_5_pct`` are the shares of people whose change exceeds
     :data:`LARGE_CHANGE` of their baseline welfare per capita, a subset of winners and losers; with a baseline
-    welfare of zero or less, every winner or loser counts there).
+    welfare of zero or less, every winner or loser counts there), plus ``counts`` (unweighted households by decile,
+    ``households``, and by disjoint change group, :data:`CHANGE_GROUPS`), read and dropped by the disclosure control.
     """
     weights = ceq.person_weights(household_weight, people)
     rank = ceq.per_capita(rank_income, people)
@@ -122,8 +132,14 @@ def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object
     change = ceq.per_capita(welfare_reform, people) - base
     large = np.where(base > 0, np.abs(change) > LARGE_CHANGE * np.where(base > 0, base, 1.0), True)
     frame = pd.DataFrame({"decile": deciles, "w": weights, "change": change, "large": large})
-    rows = {}
+    rows, counts = {}, {}
     for decile, group in frame.groupby("decile"):
+        gain, loss = group["change"] > tolerance, group["change"] < -tolerance
+        counts[int(decile)] = {"households": len(group), "gain_over_5": int((gain & group["large"]).sum()),
+                               "gain_under_5": int((gain & ~group["large"]).sum()),
+                               "unchanged": int((~gain & ~loss).sum()),
+                               "loss_under_5": int((loss & ~group["large"]).sum()),
+                               "loss_over_5": int((loss & group["large"]).sum())}
         total = group["w"].sum()
         shares = {key: 100.0 * group.loc[mask, "w"].sum() / total if total else float("nan")
                   for key, mask in (("winners_pct", group["change"] > tolerance),
@@ -134,8 +150,10 @@ def extended_statistics(rank_income, instruments: Mapping[str, tuple[int, object
         rows[int(decile)] = {**shares, "mean_change_per_capita": ceq.weighted_mean(group["change"], group["w"])}
     winners = pd.DataFrame.from_dict(rows, orient="index", columns=list(WINNERS_COLUMNS))
     winners.index.name = "decile"
+    counts = pd.DataFrame.from_dict(counts, orient="index", columns=["households", *CHANGE_GROUPS])
+    counts.index.name = "decile"
     return {"incidence": incidence, "progressivity": progressivity, "redistribution": redistribution,
-            "winners": winners}
+            "winners": winners, "counts": counts}
 
 
 def extended_to_records(extended: dict) -> dict:

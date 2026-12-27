@@ -61,7 +61,7 @@ multilingue.
 | C3 | **Calcul en tâche de fond** avec file d'attente et résultats conservés | API qui crée simulations et rapports (vu) | Calcul dans le processus serveur, cache mémoire de 8 résultats (limite connue de 0.2) |
 | C4 | **API publique** et paquet Python pour l'analyste | API, `policyengine.py` documenté, exemples (vu) | Moteur Python utilisable, non documenté comme API ; pas de service HTTP |
 | C5 | **« Reproduire en Python »** : le code qui refait le résultat affiché | Mémoire | Rien ; facile à produire depuis le dictionnaire de réforme et les versions |
-| C6 | **Contrôle de divulgation** des résultats tirés de microdonnées non publiques (taille minimale des cellules) | « Disclosure control » (vu) | Rien. **Important pour nous** : nos données ne sont pas publiques ; à faire avant toute ouverture large |
+| C6 | **Contrôle de divulgation** des résultats tirés de microdonnées non publiques (taille minimale des cellules) | « Disclosure control » (vu) | **Fait (0.21.0, LAB-12)** : chiffre calculé sur moins de 10 ménages masqué, avec masquage secondaire ; seuil par pays (`min_cell_size`) ou au déploiement (`POLICY_APP_MIN_CELL_SIZE`) ; voir `engine/disclosure.py` |
 | C7 | **Assistant conversationnel** (« Ask ») dans l'espace de travail | Vu (README v3) | Rien ; non prioritaire |
 
 ## D. Site et diffusion (hors app, à voir avec public-policy-guides)

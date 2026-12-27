@@ -40,6 +40,7 @@ from openfisca_policy_app.engine import (
     Country,
     ResultCache,
     cache_key,
+    disclosure,
     load_country,
     simulate,
     typical_households,
@@ -268,7 +269,9 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
                         ui.output_data_frame("reform_winners"),
                         ui.p(t("text.winners", concept=welfare_label, currency=country.currency,
                                tolerance=format_number(country.change_tolerance, language, 1)),
-                             class_="text-muted small")),
+                             class_="text-muted small"),
+                        ui.p(t("text.disclosure", n=disclosure.min_cell_size(country)), class_="text-muted small")
+                        if disclosure.min_cell_size(country) > 0 else None),
                 ui.card(ui.card_header(t("heading.progressivity")), ui.output_data_frame("reform_progressivity"),
                         ui.p(t("text.progressivity", concept=rank_label), class_="text-muted small")),
                 ui.div(ui.download_button("download", t("button.download")),

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from openfisca_policy_app.engine import statistics
+from openfisca_policy_app.engine import disclosure, statistics
 from openfisca_policy_app.engine.cache import cache_key
 from openfisca_policy_app.engine.country import BASELINE, REFORM, Country, Options
 from openfisca_policy_app.engine.provenance import provenance, reproduction_script
@@ -36,6 +36,9 @@ class Result:
     provenance: dict = field(default_factory=dict)
     #: Incidence, progressivity, winners and losers (:meth:`Country.extended_statistics`); ``{}`` if none.
     extended: dict = field(default_factory=dict)
+    #: Disclosure control (LAB-12, :mod:`openfisca_policy_app.engine.disclosure`): threshold in households and number
+    #: of masked cells.
+    disclosure: dict = field(default_factory=dict)
 
     @property
     def unchanged(self) -> bool:
@@ -123,7 +126,7 @@ class Result:
         """Machine-readable export (variable names, no label, no rounding)."""
         return {"country": self.country.code, "cache_key": self.cache_key, "options": self.options.to_dict(),
                 "changes": self.changes, "period": self.period, "n_households": self.n_households,
-                "provenance": self.provenance,
+                "provenance": self.provenance, "disclosure": self.disclosure,
                 "aggregates": {"baseline": self.aggregates_baseline, "reform": self.aggregates_reform},
                 "statistics": {"baseline": statistics.to_records(self.stats_baseline),
                                "reform": statistics.to_records(self.stats_reform),
@@ -159,10 +162,12 @@ def simulate(country: Country, options: Options | None = None, changes: dict[str
         aggregates_reform, stats_reform = compute(REFORM)
     else:
         aggregates_reform, stats_reform = dict(aggregates_baseline), stats_baseline
-    return Result(country=country, options=options, changes=changes, period=str(scenario.period),
-                  aggregates_baseline=aggregates_baseline, aggregates_reform=aggregates_reform,
-                  stats_baseline=stats_baseline, stats_reform=stats_reform,
-                  cache_key=cache_key(country.cache_content(options, changes)), duration=time.time() - t0,
-                  n_households=country.number_of_households(scenario),
-                  provenance=provenance(country, options, scenario),
-                  extended=country.extended_statistics(scenario))
+    result = Result(country=country, options=options, changes=changes, period=str(scenario.period),
+                    aggregates_baseline=aggregates_baseline, aggregates_reform=aggregates_reform,
+                    stats_baseline=stats_baseline, stats_reform=stats_reform,
+                    cache_key=cache_key(country.cache_content(options, changes)), duration=time.time() - t0,
+                    n_households=country.number_of_households(scenario),
+                    provenance=provenance(country, options, scenario),
+                    extended=country.extended_statistics(scenario))
+    disclosure.apply(result, disclosure.min_cell_size(country))
+    return result

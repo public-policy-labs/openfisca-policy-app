@@ -191,6 +191,10 @@ class Country(ABC):
     rank_concept: str = ""
     welfare_concept: str = ""
     change_tolerance: float = 1.0
+    #: Disclosure control (LAB-12): figures computed on fewer households of the sample are masked
+    #: (:mod:`openfisca_policy_app.engine.disclosure`); the deployment may set ``POLICY_APP_MIN_CELL_SIZE``. ``0`` only
+    #: for synthetic or public data.
+    min_cell_size: int = 10
 
     # --- required -------------------------------------------------------------------------------
 
