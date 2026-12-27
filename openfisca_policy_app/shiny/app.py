@@ -20,6 +20,10 @@ sets ``Options.year`` (survey and simulated legislation of the same year). The p
 the year and « About » then follow the chosen year; changing it clears a submitted reform. The typical households
 tab stays on the default year.
 
+Simulator mode (0.18, ``simulator=True``, :mod:`openfisca_policy_app.simulator`): the typical households tab alone, with
+« About » (no generic tab, no country panel, no survey row), composition form open and custom case selected; for a
+public individual simulator (``docs/cas-types-contrat.md``, section « Mode simulateur »).
+
 Limit: the editable values are read on ``country.reference_system()`` at the simulated year, whatever the variant.
 """
 
@@ -66,7 +70,8 @@ _input_value = scenario.input_value      # kept for compatibility (0.10: moved t
 
 def create_app(country: Country | None = None, language: str | None = None,
                extra_panels: list[Panel] | None = None, worker: Worker | None = None,
-               generic_tabs: bool | None = None, languages: list[str] | tuple[str, ...] | None = None) -> App:
+               generic_tabs: bool | None = None, languages: list[str] | tuple[str, ...] | None = None,
+               simulator: bool = False) -> App:
     """Shiny app of ``country`` (default: the entry point named by ``POLICY_APP_COUNTRY``).
 
     ``languages`` (0.11): languages offered to the visitor, the first one by default (default:
@@ -81,9 +86,13 @@ def create_app(country: Country | None = None, language: str | None = None,
     ``worker``: background computation; default: one when the country is loaded by name (module docstring).
     ``generic_tabs``: show the baseline and reform tabs (default: ``POLICY_APP_GENERIC_TABS``, else yes);
     hiding them requires at least one panel.
+    ``simulator`` (0.18): the typical households tab and « About » only (module docstring); the country must
+    implement the typical households contract (``ValueError`` otherwise).
     """
     languages = offered_languages(language, languages)
     language = languages[0]
+    if simulator:
+        generic_tabs, extra_panels = False, []
     if generic_tabs is None:
         generic_tabs = os.environ.get(GENERIC_TABS_VARIABLE, "1") != "0"
     name = None
@@ -93,6 +102,8 @@ def create_app(country: Country | None = None, language: str | None = None,
         if worker is None and generic_tabs and os.environ.get(BACKGROUND_VARIABLE, "1") != "0":
             worker = Worker(functools.partial(load_country, name, language=language),
                             timeout=float(os.environ.get(TIMEOUT_VARIABLE, "900")))
+    if simulator and not typical_households.supported(country):
+        raise ValueError(f"simulator mode needs the typical households contract ({type(country).__name__})")
     if not generic_tabs:
         worker = None                       # nothing to compute
     cache = ResultCache(size=8)
@@ -100,7 +111,7 @@ def create_app(country: Country | None = None, language: str | None = None,
     for lang in languages:
         panels = extra_panels if extra_panels is not None else (
             country_panels(country, lang) + (installed_panels(name, lang) if name else []))
-        built[lang] = _build(country, lang, languages, checked(panels), worker, generic_tabs, cache)
+        built[lang] = _build(country, lang, languages, checked(panels), worker, generic_tabs, cache, simulator)
     if worker is not None:
         worker.prepare()                    # the first computing process warms up while the app starts
     static_assets = figures.static_assets()
@@ -163,7 +174,7 @@ def direction_head(language: str) -> ui.TagList:
 
 
 def _build(country: Country, language: str, languages, panels: list[Panel], worker: Worker | None,
-           generic_tabs: bool, cache: ResultCache):
+           generic_tabs: bool, cache: ResultCache, simulator: bool = False):
     """Page and server of ``country`` in ``language``."""
     texts = interface_texts(country)
 
@@ -171,7 +182,8 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         return texts.text(key, language, **values)
 
     # Contract of the typical households: tab before the country's panels, or at the place of TYPICAL_HOUSEHOLDS.
-    typical = typical_panel(country, language, t, texts) if typical_households.supported(country) else None
+    typical = (typical_panel(country, language, t, texts, simulator=simulator)
+               if typical_households.supported(country) else None)
     panels = placed(panels, typical)
     if not generic_tabs and not panels:
         raise ValueError("generic_tabs=False needs at least one extra panel")
@@ -501,8 +513,9 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         @render.ui
         def about():
             variant = options().variant
-            rows = [(t("about.country"), country_name), (t("about.currency"), country.currency),
-                    *dataset_rows(country, options(), t),
+            data = ([(t("about.legislation_year"), str(country.year(options())))] if simulator
+                    else dataset_rows(country, options(), t))
+            rows = [(t("about.country"), country_name), (t("about.currency"), country.currency), *data,
                     (t("input.variant"), variants.get(variant, variant))]
             stack = (baseline().provenance.get("versions") if generic_tabs else None) or versions(country, system)
             rows.append((t("about.versions"), ", ".join(f"{k} {v}" for k, v in stack.items())))

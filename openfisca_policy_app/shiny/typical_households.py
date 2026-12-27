@@ -301,9 +301,10 @@ class Texts:
         return self._t(key, **values)
 
 
-def panel(country, language: str, t, catalog=None) -> Panel:
+def panel(country, language: str, t, catalog=None, simulator: bool = False) -> Panel:
     """The tab of ``country`` (which implements the contract); ``t``: texts of the app; ``catalog``: catalog of the
-    app (labels of the parameter fields; default: :func:`~openfisca_policy_app.shiny.texts.interface_texts`)."""
+    app (labels of the parameter fields; default: :func:`~openfisca_policy_app.shiny.texts.interface_texts`).
+    ``simulator`` (0.18): composition form open from the start and custom case selected (individual simulator)."""
     from openfisca_policy_app.shiny.texts import interface_texts
 
     catalog = catalog or interface_texts(country)
@@ -336,11 +337,12 @@ def panel(country, language: str, t, catalog=None) -> Panel:
             ui.div(
                 control(ui.input_select("th_variant", t("input.variant"), choices=variants, selected=defaults.variant,
                                         width="240px"), len(variants) > 1),
-                ui.input_select("th_case", t("typical.case"), choices=choices, selected=next(iter(households)),
-                                width="260px"),
+                ui.input_select("th_case", t("typical.case"), choices=choices,
+                                selected=CUSTOM if simulator else next(iter(households)), width="260px"),
                 ui.tags.button(t("typical.composition"), type="button", class_="btn btn-sm btn-outline-secondary",
                                **{"data-bs-toggle": "collapse", "data-bs-target": "#th_composition",
-                                  "aria-expanded": "false", "aria-controls": "th_composition"}),
+                                  "aria-expanded": "true" if simulator else "false",
+                                  "aria-controls": "th_composition"}),
                 *([ui.tags.button(t("typical.reform"), type="button", class_="btn btn-sm btn-outline-secondary",
                                   **{"data-bs-toggle": "collapse", "data-bs-target": "#th_reform",
                                      "aria-expanded": "false", "aria-controls": "th_reform"})] if editable else []),
@@ -350,7 +352,8 @@ def panel(country, language: str, t, catalog=None) -> Panel:
                        ui.input_select("th_to", t("typical.to"), choices={}, width="180px"),
                        class_="d-flex align-items-center column-gap-3 th-segment"),
                 class_="d-flex flex-wrap column-gap-3 row-gap-2 align-items-end th-bar"),
-            ui.div(ui.div(composition, class_="th-composition"), id="th_composition", class_="collapse"),
+            ui.div(ui.div(composition, class_="th-composition"), id="th_composition",
+                   class_="collapse show" if simulator else "collapse"),
             *([ui.div(ui.div(
                 ui.p(t("typical.reform_note", year=country.year(defaults)), class_="small text-muted mb-1"),
                 scenario.parameter_editor(editable, country.parameter_sections, t, language, PREFIX),
@@ -468,8 +471,8 @@ def server_function(input, output, session, country, language, t, fields, editab
             return None
         h = dataclasses.replace(h, wage=float(wage))
         named = households().get(input.th_case())
-        if named is None:
-            return h
+        if named is None:                   # custom case: its label may be a key of the country's catalog
+            return dataclasses.replace(h, label=country.label(h.label, language))
         if named.key() == h.key():
             return dataclasses.replace(h, label=named.label)
         return dataclasses.replace(h, label=t("typical.custom_after", case=named.label))
