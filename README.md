@@ -20,6 +20,14 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.22.0 adds a **« Data » page** to the microdata app (LAB-14): the identity card of the dataset. It shows the
+survey, the build chain (source files by name and short SHA-256, never by path; builder commit and code fingerprint;
+sealed dataset and its files by step; checks), the sample and the population it represents (sums of weights), the
+counts recorded by the builder and the income concepts with their poverty lines. Two optional hooks feed it:
+`data_manifest(options)` (manifest of the sealed dataset, `dataset_releases` v1 or `fiche.json` of ceq-tunisie) and
+`data_description(options, language)` (rows describing the survey). `Country.sample(scenario)` and `Result.sample` give
+the sample figures (also exported). See `openfisca_policy_app/engine/data_sheet.py`.
+
 Version 0.21.0 adds a **disclosure control** of the results drawn from microdata (LAB-12): a figure computed on fewer
 than 10 households of the sample (decile row, poverty headcount, share of winners or losers in a decile) is withheld,
 `—` on screen and `NaN` in the export, together with the shares that would let it be recomputed (winners, losers and
@@ -154,6 +162,8 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `warnings(options, language)` (0.2) | texts shown next to the results (conventions, model or data limits); default none |
 | `rank_concept`, `welfare_concept`, `change_tolerance`, `extended_statistics(scenario)` (0.3) | incidence by decile and instrument, Kakwani, Reynolds-Smolensky, winners and losers (with the shares gaining or losing over 5 %, 0.19); defaults: first concept ranks, last concept measures gains, 1 currency unit; return `{}` to opt out |
 | `data_files()`, `data_directories(options)`, `data_problems(options)` (0.13) | deployment only: survey files by `raw_data.ini` key, or sealed dataset directories (`DataDirectory`), and reasons to refuse deploying; default none |
+| `min_cell_size` (0.21) | disclosure control: figures on fewer sample households are masked; default 10, `0` for synthetic or public data |
+| `data_manifest(options)`, `data_description(options, language)`, `sample(scenario)` (0.22) | « Data » page: manifest of the sealed dataset, rows describing the survey, sample and population represented; defaults: none, none, from the household weight and number of people |
 | `lineage(options)`, `targets(options)`, `target_value(scenario, target)` (0.12) | data debugging tools only: lineage of the input columns (`ColumnLineage`) and external figures to match (`Target`, weighted `sum` or `count`); default none |
 
 Adapters are discovered through the entry-point group `openfisca_policy_app.countries`:
