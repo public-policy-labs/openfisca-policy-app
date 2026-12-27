@@ -90,7 +90,9 @@ def page(sheet: dict, t, label, currency: str, language: str | None = None):
                              ui.p(t("text.data_sample"), class_="text-muted small")))
     counts = count_rows(sheet, language)
     if counts:
-        parts.append(ui.card(ui.card_header(t("heading.data_counts")), _table(counts)))
+        note = ([ui.p(t("text.disclosure", n=sheet["min_cell_size"]), class_="text-muted small")]
+                if sheet.get("min_cell_size") else [])
+        parts.append(ui.card(ui.card_header(t("heading.data_counts")), _table(counts), *note))
     concepts = concept_rows(sheet, label, t, currency, language)
     if concepts:
         parts.append(ui.card(ui.card_header(t("heading.data_concepts")),

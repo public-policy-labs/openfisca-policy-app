@@ -66,6 +66,16 @@ def test_sheet_with_a_manifest_and_a_description(country, monkeypatch):
     assert sheet["counts"] == {"menages": {"lignes": 25000}} and sheet["sample"] == {}
 
 
+def test_small_counts_of_the_manifest_are_masked(country, monkeypatch):
+    import math
+    manifest = dict(V1, counts={"menage": 7120, "age_missing": 3, "over_105": 0, "nested": {"rows": 4}})
+    monkeypatch.setattr(type(country), "data_manifest", lambda self, options: manifest, raising=False)
+    monkeypatch.setattr(type(country), "min_cell_size", 10)
+    counts = data_sheet(country, country.default_options())["counts"]
+    assert counts["menage"] == 7120 and counts["over_105"] == 0
+    assert math.isnan(counts["age_missing"]) and math.isnan(counts["nested"]["rows"])
+
+
 def test_broken_manifest_does_not_break_the_page(country, monkeypatch):
     def broken(self, options):
         raise OSError("no fiche")

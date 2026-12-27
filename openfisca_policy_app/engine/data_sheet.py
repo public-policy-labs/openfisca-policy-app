@@ -14,15 +14,18 @@ The sheet (:func:`data_sheet`) is a plain dict, language-independent except the 
   fingerprint, date), ``dataset`` (name or fingerprint; files by builder step, key ``files:<step>``, value
   ``{"count", "bytes", "names"}``; checks passed / total and the failed ones), ``model`` (versions);
 - ``sample``: households and people of the sample, households and people represented (sums of weights);
-- ``counts``: the counts the builder recorded in the manifest (tables, rows), as given;
+- ``counts``: the counts the builder recorded in the manifest (tables, rows); a count below the disclosure threshold
+  (``0 < count < n``, :func:`openfisca_policy_app.engine.disclosure.min_cell_size`) becomes ``nan`` (LAB-12);
 - ``concepts``: income concepts (variable, label key, poverty line).
 
-Whole-sample figures only: no cell of the sheet is below the disclosure threshold (LAB-12).
+The other figures are whole-sample ones, above any disclosure threshold.
 """
 
 from __future__ import annotations
 
 from pathlib import PurePath
+
+from openfisca_policy_app.engine.disclosure import min_cell_size
 
 SHORT_HASH = 12
 
@@ -89,6 +92,17 @@ def chain(manifest: dict, fingerprint: str | None, versions: dict | None) -> lis
     return steps
 
 
+def masked_counts(counts: dict, n: int) -> dict:
+    """``counts`` (possibly nested one level) with the numbers ``0 < value < n`` set to ``nan``."""
+    def mask(value):
+        if isinstance(value, dict):
+            return {k: mask(v) for k, v in value.items()}
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < n:
+            return float("nan")
+        return value
+    return {k: mask(v) for k, v in counts.items()}
+
+
 def data_sheet(country, options, result=None, language: str | None = None) -> dict:
     """Identity card of the dataset of ``options`` (module docstring); ``result`` (a baseline :class:`Result`) gives
     the sample and the versions, else they are left empty."""
@@ -99,12 +113,14 @@ def data_sheet(country, options, result=None, language: str | None = None) -> di
         manifest = None
     provenance = getattr(result, "provenance", None) or {}
     year = country.dataset_year(options)
+    threshold = min_cell_size(country)
     return {
         "survey": {"label": country.survey_label(year, language), "year": year,
                    "description": list(country.data_description(options, language))},
         "chain": chain(manifest, fingerprint, provenance.get("versions")),
         "sample": dict(getattr(result, "sample", None) or {}),
-        "counts": dict(normalized_manifest(manifest).get("counts") or {}),
+        "counts": masked_counts(dict(normalized_manifest(manifest).get("counts") or {}), threshold),
+        "min_cell_size": threshold,
         "concepts": [{"variable": c.variable, "label": c.label, "poverty_line": c.poverty_line}
                      for c in country.income_concepts],
     }
