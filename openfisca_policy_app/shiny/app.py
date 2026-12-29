@@ -50,6 +50,7 @@ from openfisca_policy_app.engine import (
 from openfisca_policy_app.engine.background import Cancelled, ComputationFailed, Timeout, Worker
 from openfisca_policy_app.engine.formatting import format_number
 from openfisca_policy_app.engine.provenance import script_filename
+from openfisca_policy_app.engine.reviewed import unreviewed_languages
 from openfisca_policy_app.shiny import SUITE_CSS, display, figures, params, scenario
 from openfisca_policy_app.shiny import data_page as data_page_ui
 from openfisca_policy_app.shiny.panels import Panel, checked, country_panels, installed_panels, placed
@@ -214,6 +215,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         raise ValueError("generic_tabs=False needs at least one extra panel")
     country_name = t(country.name)
     siblings = instance_links(language, t)
+    notice = draft_notice(country, language, languages, t)
     system = country.reference_system()
     defaults = country.default_options()
     year = country.year(defaults)
@@ -307,7 +309,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
         sidebar=sidebar,
         # Header of the suite (brand + context), as in tbs-explorer; style sheet of the suite (SUITE_CSS).
         title=ui.div(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
-                     class_="entete"),
+                     notice, class_="entete"),
         window_title=t("app.title", country=country_name),
         header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head(), direction_head(language), NO_FAVICON),
         id="tabs",
@@ -562,7 +564,8 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
                 ui.tags.table(*[ui.tags.tr(ui.tags.th(k), ui.tags.td(v)) for k, v in rows], class_="table"),
                 about_links(country, language, t, siblings),
                 ui.h5(t("text.warnings")),
-                ui.tags.ul(*[ui.tags.li(w) for w in items]) if items else ui.p(t("text.no_warnings")))
+                ui.tags.ul(*[ui.tags.li(w) for w in items]) if items else ui.p(t("text.no_warnings")),
+                about_ai(t, notice is not None))
 
     return app_ui, server
 
@@ -587,6 +590,21 @@ def has_microdata(country, options, fingerprint) -> bool:
         return bool(country.data_files() or country.data_directories(options))
     except Exception:  # noqa: BLE001 — a broken deployment declaration must not break « About »
         return True
+
+
+def draft_notice(country, language, languages, t) -> ui.Tag | None:
+    """Discreet mention « first draft, under review » in the header when ``language`` is served without a human review
+    in the adapter's ``reviewed.yml`` (AI use policy, :mod:`openfisca_policy_app.engine.reviewed`), else nothing."""
+    if language not in unreviewed_languages(country, languages):
+        return None
+    return ui.span(t("about.draft"), class_="suite-brouillon")
+
+
+def about_ai(t, draft: bool = False) -> ui.Tag:
+    """Standard sentence of the AI use policy (core ``politique-ia.md``), and the first-draft mention if any."""
+    return ui.div(ui.p(t("about.ai_policy"), class_="text-muted small"),
+                  ui.p(ui.strong(t("about.draft")), class_="small") if draft else None,
+                  class_="suite-politique-ia")
 
 
 def about_links(country, language, t, siblings=()):

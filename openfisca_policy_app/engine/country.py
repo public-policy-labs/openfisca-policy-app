@@ -256,6 +256,15 @@ class Country(ABC):
         parameter explorer, sources), shown under « About ». Optional (0.14): none by default."""
         return []
 
+    def reviewed_path(self):
+        """Where the ``reviewed.yml`` of the adapter is (« reviewed » mark of its texts, AI use policy,
+        :mod:`openfisca_policy_app.engine.reviewed`): a path or an :mod:`importlib.resources` traversable, or ``None``.
+        Default (0.23): ``reviewed.yml`` at the root of the top-level package of the adapter class, as package data
+        (declare it in the package data of the adapter so that it is installed with it)."""
+        from openfisca_policy_app.engine.reviewed import package_file
+
+        return package_file(type(self).__module__)
+
     def lineage(self, options: Options) -> tuple[ColumnLineage, ...]:
         """Lineage of the input columns of the dataset used under ``options``. Optional (0.12): read by data
         debugging tools only (tbs-explorer), not by the engine; none by default."""

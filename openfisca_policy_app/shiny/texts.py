@@ -157,6 +157,11 @@ SHINY_CATALOG = Catalog({
         "about.cache_key": "Clé du dernier calcul",
         "about.none": "(non déclarée)",
         "about.links": "Liens",
+        "about.ai_policy": ("Ce lab est rédigé et programmé avec l'aide d'agents d'intelligence artificielle, sous la"
+                            " direction de son auteur. Les chiffres et les références juridiques renvoient à des "
+                            "sources conservées. Les textes qui n'ont pas encore été relus par un humain sont "
+                            "signalés comme premiers jets."),
+        "about.draft": "Premier jet, en cours de relecture",
         "link.microdata": "Analyses sur microdonnées (connexion)",
         "link.typical": "Cas types (accès libre)",
         "param.bracket_threshold": "{name} — tranche {rank} : seuil",
@@ -323,6 +328,10 @@ SHINY_CATALOG = Catalog({
         "about.cache_key": "Key of the last computation",
         "about.none": "(not declared)",
         "about.links": "Links",
+        "about.ai_policy": ("This lab is written and programmed with the help of artificial intelligence agents, "
+                            "under the direction of its author. Figures and legal references point to kept sources. "
+                            "Texts not yet reviewed by a person are marked as first drafts."),
+        "about.draft": "First draft, under review",
         "link.microdata": "Microdata analyses (sign-in)",
         "link.typical": "Typical households (open access)",
         "param.bracket_threshold": "{name} — bracket {rank}: threshold",
@@ -492,6 +501,11 @@ SHINY_CATALOG = Catalog({
         "about.cache_key": "Clave del último cálculo",
         "about.none": "(no declarada)",
         "about.links": "Enlaces",
+        "about.ai_policy": ("Este laboratorio se redacta y programa con la ayuda de agentes de inteligencia "
+                            "artificial, bajo la dirección de su autor. Las cifras y las referencias jurídicas "
+                            "remiten a fuentes conservadas. Los textos aún no revisados por una persona se señalan "
+                            "como borradores."),
+        "about.draft": "Borrador, en revisión",
         "link.microdata": "Análisis con microdatos (inicio de sesión)",
         "link.typical": "Casos tipo (acceso libre)",
         "param.bracket_threshold": "{name} — tramo {rank}: umbral",
@@ -654,6 +668,11 @@ SHINY_CATALOG = Catalog({
         "about.cache_key": "مفتاح آخر حساب",
         "about.none": "(غير مصرَّح بها)",
         "about.links": "روابط",
+        # Premier jet (politique-ia.md du socle), à faire relire.
+        "about.ai_policy": ("أُعِدَّ هذا المختبر وبُرمِج بمساعدة وكلاء ذكاء اصطناعي، تحت إشراف مؤلفه. تحيل الأرقام "
+                            "والمراجع القانونية إلى مصادر محفوظة. وتُبيَّن النصوص التي لم يراجعها إنسان بعدُ على أنها"
+                            " مسودات أولى."),
+        "about.draft": "مسودة أولى، قيد المراجعة",
         "link.microdata": "تحليلات البيانات الجزئية (تسجيل الدخول)",
         "link.typical": "الحالات النموذجية (وصول حر)",
         "param.bracket_threshold": "{name} — الشريحة {rank}: العتبة",

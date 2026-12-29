@@ -84,6 +84,8 @@ body { background: var(--tbs-papier); }
 .entete .marque { font-weight: 650; font-size: 1.1rem; color: var(--bs-body-color); }
 .entete .contexte { color: var(--tbs-texte-doux); font-size: 0.85rem; font-weight: 400; }
 .navbar-brand { margin-right: 1.5rem; }
+/* Langue servie sans relecture humaine (reviewed.yml, politique IA du socle) */
+.entete .suite-brouillon { color: var(--tbs-texte-doux); font-size: 0.75rem; font-style: italic; font-weight: 400; }
 .suite-reglages { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; }
 .suite-reglages .form-check, .suite-reglages .shiny-input-container { margin-bottom: 0; }
 .suite-reglages .shiny-input-container { width: auto; }
