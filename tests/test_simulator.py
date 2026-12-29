@@ -73,3 +73,16 @@ def test_simulator_module_runs_as_main(monkeypatch):
     monkeypatch.setattr(S, "create_simulator_app", lambda: Fake())
     S.main(["--port", "8123"])
     assert served == {"host": "127.0.0.1", "port": 8123}
+
+
+def test_wage_slider_uses_the_thousands_separator_of_the_language():
+    """Audit F-15: the slider wrote « 4,600 » in French (ion.rangeSlider's default separator)."""
+    from openfisca_policy_app.shiny.app import create_app
+
+    def separator(language):
+        html = _page(create_app(COUNTRY, language))
+        tag = html[html.index('id="th_cursor"'):]
+        return tag[tag.index('data-prettify-separator="') + 25:].split('"', 1)[0]
+
+    assert separator("fr") == "\u202f"
+    assert separator("en") == ","
