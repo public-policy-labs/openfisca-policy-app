@@ -20,6 +20,9 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.23.2 writes the thousands of the wage slider of « Typical households » with the separator of the language
+(« 4 600 » in French, not « 4,600 »; audit F-15).
+
 Version 0.23.1 hides the text of unexpected errors from visitors (Shiny's `sanitize_errors`, audit F-06): they see a
 generic message, the server log keeps the error. `POLICY_APP_SANITIZE_ERRORS=0` shows it again, for development.
 

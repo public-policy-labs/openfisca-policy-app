@@ -30,7 +30,7 @@ import plotly.graph_objects as go
 from shiny import reactive, render, ui
 
 from openfisca_policy_app.engine import typical_households as T
-from openfisca_policy_app.engine.formatting import format_number
+from openfisca_policy_app.engine.formatting import DEFAULT_LANGUAGE, SEPARATORS, format_number
 from openfisca_policy_app.engine.reform import reform_class
 from openfisca_policy_app.shiny import display, figures, params, scenario
 from openfisca_policy_app.shiny.panels import Panel
@@ -375,7 +375,9 @@ def panel(country, language: str, t, catalog=None, simulator: bool = False) -> P
                     full_screen=True, fill=False),
             ui.card(
                 ui.div(ui.input_slider("th_cursor", f"{axis.label} ({axis.unit})", min=0, max=top,
-                                       value=min(round(first.wage), top), step=1, width="100%"),
+                                       value=min(round(first.wage), top), step=1, width="100%",
+                                       # thousands separator of the language (audit F-15: « 4,600 » in French)
+                                       sep=SEPARATORS.get(language, SEPARATORS[DEFAULT_LANGUAGE])[0]),
                        class_="th-cursor"),        # track aligned on the wage axis (www/typical_households.js)
                 ui.div(id="th_status", class_="small text-muted",
                        **{"data-hover": t("typical.status.hover"), "data-frozen": t("typical.status.frozen")}),
