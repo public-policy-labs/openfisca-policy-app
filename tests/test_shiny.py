@@ -183,7 +183,7 @@ def test_one_language_keeps_a_static_page_without_switcher(country):
 
     app = create_app(country, "fr")
     assert not callable(app.ui)
-    assert "suite-langues" not in _page(app) and "dir', 'rtl'" not in _page(app)
+    assert "suite-langues" not in _page(app) and 'dir="rtl"' not in _page(app)
 
 
 def test_page_declares_an_empty_icon(country):
@@ -202,8 +202,8 @@ def test_visitor_language_chosen_by_query(country):
     app = create_app(country, languages=["fr", "ar"])
     assert callable(app.ui)
     french, arabic, unknown = _page(app), _page(app, "lang=ar"), _page(app, "lang=xx")
-    assert "Simuler une réforme" in french and 'lang="fr"' in french and "dir', 'rtl'" not in french
-    assert "محاكاة إصلاح" in arabic and 'lang="ar"' in arabic and "dir', 'rtl'" in arabic
+    assert "Simuler une réforme" in french and 'lang="fr"' in french and 'dir="rtl"' not in french
+    assert "محاكاة إصلاح" in arabic and 'lang="ar"' in arabic and 'dir="rtl"' in arabic
     assert "Simuler une réforme" in unknown and "محاكاة" not in unknown
     assert 'href="?lang=ar"' in french and "العربية" in french and "suite-langue active" in arabic
 
@@ -303,3 +303,29 @@ def test_open_and_microdata_instances_link_to_each_other(country, monkeypatch):
     monkeypatch.setenv("POLICY_APP_TYPICAL_URL", "/?x=1")
     page = _page(create_app(country, "fr"))
     assert 'href="/?x=1&amp;lang=fr"' in page and "Cas types (accès libre)" in page
+
+
+@pytest.mark.parametrize("simulator", [False, True])
+def test_page_is_one_document_with_h1_and_main(country, simulator):
+    """Audit F-10: one <html> carrying lang (and dir), one h1, one main landmark; Shiny loaded once."""
+    pytest.importorskip("shiny")
+    import re
+
+    from starlette.testclient import TestClient
+
+    from openfisca_policy_app.shiny.app import create_app
+
+    if simulator:
+        from tests.fake_typical import FakeTypicalCountry
+        country = FakeTypicalCountry()
+    app = create_app(country, languages=["fr", "ar"], simulator=simulator)
+    for query, root in (("", '<html lang="fr">'), ("lang=ar", '<html lang="ar" dir="rtl">')):
+        html = _page(app, query)
+        assert re.findall(r"<html\b[^>]*>", html) == [root]
+        assert html.startswith("<!DOCTYPE html>") and '<meta charset="utf-8"/>' in html
+        assert html.count("<h1") == 1 and "Public Policy Lab" in html.split("<h1", 1)[1].split("</h1>")[0]
+        assert html.count("<main") + html.count('role="main"') == 1
+        assert html.count('jquery-3.6.0.min.js"') == 1 and html.count('shiny.min.js"') == 1
+        assert "policy-app-dependencies" not in html
+        for path in re.findall(r'(?:src|href)="(lib/[^"]+)"', html):     # suite.css nested in head_content
+            assert TestClient(app).get("/" + path).status_code == 200, path
