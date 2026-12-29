@@ -48,7 +48,7 @@ def test_simulator_in_arabic_right_to_left_and_complete():
 
     app = create_simulator_app(COUNTRY, languages=["fr", "ar"])
     arabic = _page(app, "lang=ar")
-    assert 'lang="ar"' in arabic and "dir', 'rtl'" in arabic and 'href="?lang=fr"' in arabic
+    assert 'lang="ar"' in arabic and 'dir="rtl"' in arabic and 'href="?lang=fr"' in arabic
     assert SHINY_CATALOG.missing("ar") == [] and SHINY_CATALOG.missing("fr") == []
 
 

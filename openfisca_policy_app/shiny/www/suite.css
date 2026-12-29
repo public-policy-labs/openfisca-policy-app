@@ -81,6 +81,7 @@ body { background: var(--tbs-papier); }
 
 /* En-tête : marque + contexte (même motif que tbs-explorer) */
 .entete { display: flex; align-items: baseline; gap: 10px; }
+.entete-titre { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: inherit; font-weight: inherit; line-height: inherit; }
 .entete .marque { font-weight: 650; font-size: 1.1rem; color: var(--bs-body-color); }
 .entete .contexte { color: var(--tbs-texte-doux); font-size: 0.85rem; font-weight: 400; }
 .navbar-brand { margin-right: 1.5rem; }

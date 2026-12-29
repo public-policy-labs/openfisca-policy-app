@@ -106,7 +106,7 @@ def test_page_header_flags_only_the_unreviewed_language():
     from openfisca_policy_app.engine.cache import ResultCache
     from openfisca_policy_app.shiny.app import _build
 
-    pages = {lang: str(_build(FakeCountry(), lang, ["fr", "ar"], [], None, True, ResultCache(2))[0])
+    pages = {lang: _build(FakeCountry(), lang, ["fr", "ar"], [], None, True, ResultCache(2))[0].render()["html"]
              for lang in ("fr", "ar")}
     assert "suite-brouillon" not in pages["fr"]          # no reviewed.yml: the default language is spared
     assert "suite-brouillon" in pages["ar"]

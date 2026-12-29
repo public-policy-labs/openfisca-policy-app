@@ -202,11 +202,40 @@ def instance_switch(links) -> ui.Tag | None:
 NO_FAVICON = ui.tags.link(rel="icon", href="data:,")
 
 
-def direction_head(language: str) -> ui.TagList:
-    """Right-to-left page for an RTL language (adjustments in ``suite.css``, under ``[dir=rtl]``)."""
-    if language not in RTL_LANGUAGES:
-        return ui.TagList()
-    return ui.TagList(ui.tags.script("document.documentElement.setAttribute('dir', 'rtl');"))
+DEPENDENCIES_MARK = '<meta name="policy-app-dependencies" content="">'
+
+
+def html_document(page: ui.Tag, language: str):
+    """``page`` (a ``ui.page_*()`` result: a whole ``<html>``) as the one document served (audit F-10).
+
+    Given a tag tree, Shiny wraps it in a document of its own, so the page's ``<html lang>`` ended up nested in a
+    bare ``<html>`` (Shiny 1.10 and 1.11). ``ui.page_html()`` serves a document as is, with Shiny's dependencies
+    and the page's inserted at the mark. The root carries ``lang`` and, for an RTL language, ``dir="rtl"``
+    (adjustments in ``suite.css``, under ``[dir=rtl]``); the tabs' content is the ``main`` landmark when the
+    layout has none (no sidebar).
+    """
+    page = page.tagify()
+    if language in RTL_LANGUAGES:
+        page.attrs["dir"] = "rtl"
+    html = page.get_html_string().replace("<head>", '<head>\n<meta charset="utf-8"/>\n' + DEPENDENCIES_MARK, 1)
+    if "<main" not in html:
+        html = html.replace('class="tab-content"', 'class="tab-content" role="main"', 1)
+    # page_html() puts Shiny's own dependencies first (jQuery, Shiny...): not a second time.
+    shiny_own = {dependency.name for dependency in ui.page_html(DEPENDENCIES_MARK)._deps}
+    return ui.page_html("<!DOCTYPE html>\n" + html, deps_replace_pattern=DEPENDENCIES_MARK,
+                        extra_deps=[x for x in _dependencies(page) if x.name not in shiny_own])
+
+
+def _dependencies(tags) -> list:
+    """HTML dependencies of ``tags``, with those nested in a dependency's head (``ui.include_css()`` inside
+    ``ui.head_content()``), each first in the order of the page."""
+    found = {}
+    for dependency in tags.get_dependencies():
+        if dependency.head is not None:
+            for nested in _dependencies(dependency.head):
+                found.setdefault(nested.name, nested)
+        found.setdefault(dependency.name, dependency)
+    return list(found.values())
 
 
 def _build(country: Country, language: str, languages, panels: list[Panel], worker: Worker | None,
@@ -308,7 +337,7 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
                        note=t("text.dataset_note", year=year, survey_year=country.survey_year)),
         ui.input_select("concept", t("input.concept"), concepts),
         open="always" if len(variants) > 1 or choose_survey else "desktop", width=320) if generic_tabs else None
-    app_ui = ui.page_navbar(
+    app_ui = html_document(ui.page_navbar(
         *generic,
         *[panel.nav for panel in panels],
         ui.nav_panel(t("tab.about"), ui.output_ui("about")),
@@ -318,13 +347,15 @@ def _build(country: Country, language: str, languages, panels: list[Panel], work
                               class_="suite-reglages")),
         sidebar=sidebar,
         # Header of the suite (brand + context), as in tbs-explorer; style sheet of the suite (SUITE_CSS).
-        title=ui.div(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
+        # The page's one h1 (F-10), styled as before.
+        title=ui.div(ui.h1(ui.span("Public Policy Lab", class_="marque"), ui.span(country_name, class_="contexte"),
+                           class_="entete-titre"),
                      notice, class_="entete"),
         window_title=t("app.title", country=country_name),
-        header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head(), direction_head(language), NO_FAVICON),
+        header=ui.head_content(ui.include_css(SUITE_CSS), scenario.head(), NO_FAVICON),
         id="tabs",
         lang=language,
-    )
+    ), language)
 
     def server(input, output, session):
         for panel in panels:
