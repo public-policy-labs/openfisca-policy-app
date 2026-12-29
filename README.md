@@ -20,6 +20,16 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.23.0 applies the **AI use policy** of the core (`docs/conventions/politique-ia.md`, Q308). « About » ends
+with its standard sentence (fr, en, es; ar first draft). The adapter lists the human reviews of its texts in
+`reviewed.yml`, a list of `{path, lang, date, by, scope}` at the root of its Python package (package data; declare it so
+that it is installed; `Country.reviewed_path()` may point elsewhere). A served language without an entry shows
+« premier jet, en cours de relecture » / « first draft, under review » in the header and in « About ». Without any
+`reviewed.yml` (absent or unreadable), the default language, the author's writing language, is spared and the other
+served languages are flagged; once the file exists, every language needs an entry. A missing or invalid file never
+breaks the app. The deployment calls `openfisca_policy_app.engine.reviewed.unreviewed_languages(country, languages,
+strict=True)` to warn. See `openfisca_policy_app/engine/reviewed.py`.
+
 Version 0.22.0 adds a **« Data » page** to the microdata app (LAB-14): the identity card of the dataset. It shows the
 survey, the build chain (source files by name and short SHA-256, never by path; builder commit and code fingerprint;
 sealed dataset and its files by step; checks), the sample and the population it represents (sums of weights), the
@@ -164,6 +174,7 @@ A country subclasses `openfisca_policy_app.engine.Country`:
 | `data_files()`, `data_directories(options)`, `data_problems(options)` (0.13) | deployment only: survey files by `raw_data.ini` key, or sealed dataset directories (`DataDirectory`), and reasons to refuse deploying; default none |
 | `min_cell_size` (0.21) | disclosure control: figures on fewer sample households are masked; default 10, `0` for synthetic or public data |
 | `data_manifest(options)`, `data_description(options, language)`, `sample(scenario)` (0.22) | « Data » page: manifest of the sealed dataset, rows describing the survey, sample and population represented; defaults: none, none, from the household weight and number of people |
+| `reviewed_path()` (0.23) | where `reviewed.yml` is (« reviewed » mark of the texts, AI use policy); default: root of the adapter's top-level package |
 | `lineage(options)`, `targets(options)`, `target_value(scenario, target)` (0.12) | data debugging tools only: lineage of the input columns (`ColumnLineage`) and external figures to match (`Target`, weighted `sum` or `count`); default none |
 
 Adapters are discovered through the entry-point group `openfisca_policy_app.countries`:
