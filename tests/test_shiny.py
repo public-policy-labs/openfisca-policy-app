@@ -55,6 +55,17 @@ def test_app_builds_without_naming_a_country(country):
     assert params.field_id("taxes.vat.rate") in html
 
 
+def test_errors_are_sanitized_unless_asked(country, monkeypatch):
+    pytest.importorskip("shiny")
+    from openfisca_policy_app.shiny.app import SANITIZE_ERRORS_VARIABLE, create_app
+
+    monkeypatch.delenv(SANITIZE_ERRORS_VARIABLE, raising=False)
+    assert create_app(country, "fr").sanitize_errors is True
+    assert create_app(country, "fr", languages=["fr", "en"]).sanitize_errors is True
+    monkeypatch.setenv(SANITIZE_ERRORS_VARIABLE, "0")
+    assert create_app(country, "fr").sanitize_errors is False
+
+
 def test_every_interface_key_is_in_the_catalogs():
     import pathlib
     import re

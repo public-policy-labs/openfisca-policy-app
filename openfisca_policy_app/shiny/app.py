@@ -62,6 +62,9 @@ COUNTRY_VARIABLE, LANGUAGE_VARIABLE = "POLICY_APP_COUNTRY", "POLICY_APP_LANGUAGE
 BACKGROUND_VARIABLE, TIMEOUT_VARIABLE = "POLICY_APP_BACKGROUND", "POLICY_APP_TIMEOUT"
 #: ``0`` hides the generic baseline and reform tabs (the country's panels replace them).
 GENERIC_TABS_VARIABLE = "POLICY_APP_GENERIC_TABS"
+#: ``0`` shows the text of unexpected errors to the visitor (development). By default (0.23.1, audit F-06, OWASP A05)
+#: the app sanitizes them: the visitor sees Shiny's generic message, the full error stays in the server log.
+SANITIZE_ERRORS_VARIABLE = "POLICY_APP_SANITIZE_ERRORS"
 #: One address per country (0.20, LAB-29): the open instance (typical households, at ``/``) and the instance on
 #: microdata (behind a sign-in, at ``/donnees/``) link to each other. On the open instance, the address of the instance
 #: on microdata; on that one, the address of the open instance. Unset: no link.
@@ -124,7 +127,7 @@ def create_app(country: Country | None = None, language: str | None = None,
         worker.prepare()                    # the first computing process warms up while the app starts
     static_assets = figures.static_assets()
     if len(languages) == 1:
-        return App(*built[language], static_assets=static_assets)
+        return _sanitized(App(*built[language], static_assets=static_assets))
 
     def page(request):
         return built[chosen_language(request.query_params.get(LANGUAGE_PARAMETER), languages)][0]
@@ -135,7 +138,14 @@ def create_app(country: Country | None = None, language: str | None = None,
         values = urllib.parse.parse_qs((search or "").lstrip("?")).get(LANGUAGE_PARAMETER, [None])
         built[chosen_language(values[0], languages)][1](input, output, session)
 
-    return App(page, server, static_assets=static_assets)
+    return _sanitized(App(page, server, static_assets=static_assets))
+
+
+def _sanitized(app: App) -> App:
+    """``app`` with unexpected errors hidden from the visitor (``App.sanitize_errors``, off by default in Shiny),
+    unless ``POLICY_APP_SANITIZE_ERRORS=0``. :class:`shiny.types.SafeException` messages are still shown."""
+    app.sanitize_errors = os.environ.get(SANITIZE_ERRORS_VARIABLE, "1") != "0"
+    return app
 
 
 def offered_languages(language: str | None = None, languages=None) -> list[str]:
