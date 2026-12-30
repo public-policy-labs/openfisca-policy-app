@@ -364,6 +364,7 @@ def panel(country, language: str, t, catalog=None, simulator: bool = False) -> P
                        class_="d-flex gap-2 mt-2"),
                 class_="th-composition"), id="th_reform", class_="collapse")] if editable else []),
             ui.output_ui("th_reform_status"),
+            *([ui.output_ui("th_difference_box")] if editable else []),
             ui.div(ui.output_ui("th_pills"), ui.output_ui("th_summary", class_="ms-auto"),
                    class_="d-flex flex-wrap align-items-center column-gap-3 th-incomes"),
             fill=False, class_="mb-2 th-config"),
@@ -480,7 +481,8 @@ def server_function(input, output, session, country, language, t, fields, editab
         return dataclasses.replace(h, label=t("typical.custom_after", case=named.label))
 
     @reactive.calc
-    def grid():
+    def base_grid():
+        """Grid of the case under the law in force."""
         h, _ = built()
         if h is None:
             return None
@@ -494,14 +496,53 @@ def server_function(input, output, session, country, language, t, fields, editab
         return {"household": h, "wages": w, "cascades": grids[key]}
 
     @reactive.calc
-    def computed():
-        h, g = case(), grid()
+    def difference():
+        """Changes of the reform when the figures show reform − baseline (« difference » box), else None."""
+        # the box exists once a reform is applied (reading a missing input would stop every figure silently)
+        if not editable or "th_difference" not in input or not input.th_difference():
+            return None
+        changes = submitted()
+        return changes or None
+
+    @reactive.calc
+    def grid():
+        """Grid of the figures: the law in force, or reform − law in force (0.24)."""
+        g, changes = base_grid(), difference()
+        if g is None or changes is None:
+            return g
+        o = options()
+        key = ("difference", o.variant, input.th_reading(), g["household"].key(), float(g["wages"][-1]),
+               tuple(sorted(changes.items())))
+        if key not in grids:
+            if len(grids) > 16:
+                grids.clear()
+            try:
+                reformed_grid = T.grid_cascades(country, g["household"], g["wages"], o, input.th_reading(),
+                                                reform=reform_class(changes, country.year(o)), language=language)
+            except Exception:  # noqa: BLE001 -- the status of the reform says why; figures stay on the baseline
+                return g
+            grids[key] = [T.difference(b, r) for b, r in zip(g["cascades"], reformed_grid, strict=True)]
+        return {**g, "cascades": grids[key]}
+
+    @reactive.calc
+    def baseline_raw():
+        """Cascade of the case under the law in force (folded)."""
+        h, g = case(), base_grid()
         if h is None or g is None:
             return None
         i = T.grid_index(g["wages"], h.wage)
-        steps = (g["cascades"][i] if i is not None
-                 else T.grid_cascades(country, h, [h.wage], options(), input.th_reading(),
-                                         language=language)[0])
+        return (g["cascades"][i] if i is not None
+                else T.grid_cascades(country, h, [h.wage], options(), input.th_reading(), language=language)[0])
+
+    @reactive.calc
+    def computed():
+        h, steps = case(), baseline_raw()
+        if h is None or steps is None:
+            return None
+        if difference() is not None:
+            r, _ = reform_raw()
+            if r is not None:
+                steps = T.difference(steps, r)
         return {"case": h, "steps": T.unfold(steps, unfolded()), "raw": steps}
 
     # Slider <-> wage field.
@@ -728,7 +769,8 @@ def server_function(input, output, session, country, language, t, fields, editab
     def waterfall_title(c) -> str:
         readings = {k: (t("typical.reading.ceq") if v == "ceq" else v)
                     for k, v in T.readings(country, language).items()}
-        return t("typical.waterfall_title", reading=readings.get(input.th_reading(), ""), case=c["case"].label)
+        title = t("typical.waterfall_title", reading=readings.get(input.th_reading(), ""), case=c["case"].label)
+        return title + t("typical.difference_suffix") if difference() is not None else title
 
     structure = reactive.value(None)
 
@@ -779,16 +821,20 @@ def server_function(input, output, session, country, language, t, fields, editab
             if r is not None:
                 widget.layout.yaxis.range = r
 
+    def side_title() -> str:
+        title = t("typical.side_title", axis=axis().label)
+        return title + t("typical.difference_suffix") if difference() is not None else title
+
     @figures.render_figure
     def th_side():
         g = grid()
         if g is None:
             return None
-        mode = input.th_mode()
+        mode = "amounts" if difference() is not None else input.th_mode()  # shares of a difference: no
         with reactive.isolate():
             s = input.th_wage()
         return figures.widget(side_figure(g["wages"], segment_cascades(), mode, axis(), s,
-                                          t("typical.side_title", axis=axis().label), maximum(), colors(), hidden(),
+                                          side_title(), maximum(), colors(), hidden(),
                                           language, figure_texts))
 
     @reactive.effect
@@ -801,9 +847,11 @@ def server_function(input, output, session, country, language, t, fields, editab
             widget.layout.shapes = [line(float(s))]
 
     def rate_series():
-        cascades, s = side_cascades(), segment()
-        if not cascades or s is None:
+        # rates of the law in force, also when the figures show the difference (rates of differences mean nothing)
+        g, s = base_grid(), segment()
+        if g is None or s is None:
             return None
+        cascades = [T.unfold(c, unfolded()) for c in g["cascades"]]
         concepts, _ = T.curves_and_areas(cascades)
         end = T.rate_target(cascades[0], s)
         if s[0] not in concepts or end not in concepts:
@@ -867,12 +915,12 @@ def server_function(input, output, session, country, language, t, fields, editab
         submitted.set({})
 
     @reactive.calc
-    def reform_steps():
-        """``(unfolded steps under the reform, error)``; ``(None, None)`` without reform."""
-        changes, c = submitted(), computed()
-        if not changes or c is None:
+    def reform_raw():
+        """``(folded cascade of the case under the reform, error)``; ``(None, None)`` without reform."""
+        changes, h = submitted(), case()
+        if not changes or h is None:
             return None, None
-        h, o = c["case"], options()
+        o = options()
         key = (o.variant, input.th_reading(), h.key(), float(h.wage), tuple(sorted(changes.items())))
         if key not in reformed:
             if len(reformed) > 16:
@@ -882,7 +930,27 @@ def server_function(input, output, session, country, language, t, fields, editab
                                                 reform=reform_class(changes, country.year(o)), language=language)[0]
             except Exception as error:  # noqa: BLE001 -- shown to the user
                 return None, str(error)
-        return T.unfold(reformed[key], unfolded()), None
+        return reformed[key], None
+
+    @reactive.calc
+    def reform_steps():
+        """``(unfolded steps under the reform, error)``; ``(None, None)`` without reform."""
+        r, error = reform_raw()
+        return (None, error) if r is None else (T.unfold(r, unfolded()), None)
+
+    @reactive.calc
+    def reform_active() -> bool:
+        return bool(submitted()) and reform_raw()[0] is not None
+
+    @render.ui
+    def th_difference_box():
+        if not reform_active():
+            return None
+        with reactive.isolate():
+            value = "th_difference" in input and bool(input.th_difference())
+        return ui.div(ui.input_checkbox("th_difference", t("typical.difference"), value),
+                      ui.span(t("typical.difference_help"), class_="small text-muted"),
+                      class_="d-flex flex-wrap align-items-center column-gap-2 th-difference")
 
     @render.ui
     def th_reform_status():
@@ -901,11 +969,12 @@ def server_function(input, output, session, country, language, t, fields, editab
 
     @render.data_frame
     def th_table():
-        c = computed()
-        if c is None:
+        b = baseline_raw()
+        if b is None:
             return render.DataGrid(pd.DataFrame())
+        b = T.unfold(b, unfolded())
         r, _ = reform_steps()
-        table = steps_table(c["steps"], t) if r is None else comparison_table(c["steps"], r, t)
+        table = steps_table(b, t) if r is None else comparison_table(b, r, t)
         return render.DataGrid(table, filters=False, width="100%", height="auto", summary=False)
 
     @render.ui

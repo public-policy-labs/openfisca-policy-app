@@ -59,6 +59,10 @@ SHINY_CATALOG = Catalog({
         "typical.reform_apply": "Appliquer la réforme",
         "typical.reform_active": "Réforme appliquée ({count} paramètre(s) modifié(s)) :",
         "typical.reform_failed": "Calcul du cas sous la réforme impossible : {error}",
+        "typical.difference": "Différence réforme − référence",
+        "typical.difference_help": ("(cascade et vue de côté en écarts, en montants ; le tableau garde les deux "
+                                      "colonnes, les taux restent ceux de la loi en vigueur)"),
+        "typical.difference_suffix": " (réforme − référence)",
         "typical.source.computed": "calculée",
         "typical.source.total": "cumul",
         "typical.source.imputed": "imputée ({method})",
@@ -233,6 +237,10 @@ SHINY_CATALOG = Catalog({
         "typical.reform_apply": "Apply the reform",
         "typical.reform_active": "Reform applied ({count} parameter(s) changed):",
         "typical.reform_failed": "The case could not be computed under the reform: {error}",
+        "typical.difference": "Difference reform − baseline",
+        "typical.difference_help": ("(cascade and side view as changes, in amounts; the table keeps both columns, the "
+                                      "rates stay those of the law in force)"),
+        "typical.difference_suffix": " (reform − baseline)",
         "typical.source.computed": "computed",
         "typical.source.total": "running sum",
         "typical.source.imputed": "imputed ({method})",
@@ -404,6 +412,10 @@ SHINY_CATALOG = Catalog({
         "typical.reform_apply": "Aplicar la reforma",
         "typical.reform_active": "Reforma aplicada ({count} parámetro(s) modificado(s)):",
         "typical.reform_failed": "No se pudo calcular el caso con la reforma: {error}",
+        "typical.difference": "Diferencia reforma − referencia",
+        "typical.difference_help": ("(cascada y vista lateral en diferencias, en montos; la tabla conserva ambas "
+                                      "columnas, las tasas siguen siendo las de la ley vigente)"),
+        "typical.difference_suffix": " (reforma − referencia)",
         "typical.source.computed": "calculada",
         "typical.source.total": "acumulado",
         "typical.source.imputed": "imputada ({method})",
@@ -577,6 +589,10 @@ SHINY_CATALOG = Catalog({
         "typical.reform_apply": "تطبيق الإصلاح",
         "typical.reform_active": "الإصلاح مطبَّق ({count} مَعلَمة معدَّلة):",
         "typical.reform_failed": "تعذّر حساب الحالة وفق الإصلاح: {error}",
+        "typical.difference": "الفرق بين الإصلاح والمرجع",
+        "typical.difference_help": ("(التدرّج والمنظر الجانبي بالفوارق، بالمبالغ؛ يحتفظ الجدول بالعمودين، وتبقى "
+                                      "النسب نسب القانون الجاري به العمل)"),
+        "typical.difference_suffix": " (الإصلاح − المرجع)",
         "typical.source.computed": "محسوبة",
         "typical.source.total": "مجموع",
         "typical.source.imputed": "مقدّرة ({method})",
