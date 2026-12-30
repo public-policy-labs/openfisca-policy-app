@@ -259,6 +259,38 @@ def test_reform_in_typical_cascades_built_from_the_edited_fields():
     assert errors                                         # validated as in the reform tab
 
 
+def test_difference_of_reform_and_baseline_on_the_grid():
+    """0.24: figures in difference (reform − baseline): a valid grid whose incomes and areas are the differences of
+    the two grids, the components unfolded too."""
+    from openfisca_policy_app.engine import reform_class
+
+    year = COUNTRY.year(COUNTRY.default_options())
+    reform = reform_class({"taxes.income_tax.brackets[1].rate": 0.30}, year)
+    h, w = household(), [0.0, 2 * MINIMUM_WAGE, 4 * MINIMUM_WAGE]
+    base = T.grid_cascades(COUNTRY, h, w, None, "ceq")
+    reformed = T.grid_cascades(COUNTRY, h, w, None, "ceq", reform=reform)
+    diff = [T.difference(b, r) for b, r in zip(base, reformed, strict=True)]
+    T.check_grid(diff)
+    for u in ((), T.ALL):
+        cb, ab = T.curves_and_areas([T.unfold(c, u) for c in base])
+        cr, ar = T.curves_and_areas([T.unfold(c, u) for c in reformed])
+        cd, ad = T.curves_and_areas([T.unfold(c, u) for c in diff])
+        for n in cb:
+            assert cd[n] == pytest.approx(cr[n] - cb[n])
+        for a, b, r in zip(ad, ab, ar, strict=True):
+            assert a["amount"] == pytest.approx(r["amount"] - b["amount"])
+    rows = {r["step"]["key"]: r for r in T.compare(T.unfold(base[2], ()), T.unfold(reformed[2], ()))}
+    by_key = {s["key"]: s for s in diff[2]}
+    assert by_key["tax"]["amount"] == pytest.approx(rows["tax"]["delta"]) and rows["tax"]["delta"] < 0
+    i = [s["key"] for s in diff[2]].index("disposable")
+    assert T.cumulative(diff[2])[i] == pytest.approx(rows["disposable"]["delta"])
+    # a step of one side only: counted 0 on the other, placed after its predecessor
+    extra = [*base[2][:2], {**base[2][1], "key": "new", "amount": -7.0, "components": []}, *base[2][2:]]
+    d = T.difference(base[2], extra)
+    assert [s["key"] for s in d] == [s["key"] for s in extra] and d[2]["amount"] == -7.0
+    assert [s["amount"] for s in T.difference(extra, base[2]) if s["key"] == "new"] == [7.0]
+
+
 def test_reform_block_in_the_tab_without_generic_tabs():
     pytest.importorskip("shiny")
     from openfisca_policy_app.shiny import params

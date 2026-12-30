@@ -20,6 +20,11 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.24.0 adds, in the typical households tab, a « Difference reform − baseline » box once a reform is
+applied: the cascade and the side view (amounts) show reform minus law in force (`engine.typical_households.difference`:
+steps matched by key, components too, so running sums and incomes are differences as well; the reform is then computed
+on the whole grid). The table keeps both columns and their difference; the rates figure stays on the law in force.
+
 Version 0.23.3 serves one HTML document (audit F-10): Shiny nested the page's `<html lang>` in a bare `<html>`; the
 page is now built with `ui.page_html()`, its root carries `lang` and, in Arabic, `dir="rtl"` (no more script), the
 header is the page's `h1` (same look) and the tabs' content is the `main` landmark when there is no sidebar.

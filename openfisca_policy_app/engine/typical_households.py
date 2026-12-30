@@ -307,6 +307,49 @@ def compare(baseline: Sequence[Mapping], reform: Sequence[Mapping]) -> list[dict
     return rows
 
 
+def difference(baseline: Sequence[Mapping], reform: Sequence[Mapping]) -> list[dict]:
+    """Cascade of the reform minus the baseline (two cascades of :func:`as_dicts`, same case and wage): steps
+    matched by ``key`` (recursively in the components), amounts subtracted, so that running sums and incomes are
+    differences too and the figures draw it like any cascade. A step of one side only counts 0 on the other; a step
+    of the reform alone comes after the step that precedes it in the reform.
+
+    >>> b = as_dicts([Step("g", "Gross", 100, "absolute"), Step("t", "− Tax", -10), Step("d", "Disposable", 0,
+    ...               "total")])
+    >>> r = as_dicts([Step("g", "Gross", 100, "absolute"), Step("t", "− Tax", -15), Step("c", "+ Credit", 2),
+    ...               Step("d", "Disposable", 0, "total")])
+    >>> [(s["key"], s["amount"]) for s in difference(b, r)]
+    [('g', 0.0), ('t', -5.0), ('c', 2.0), ('d', 0.0)]
+    >>> cumulative(difference(b, r))[-1] == cumulative(r)[-1] - cumulative(b)[-1]
+    True
+    """
+    def zero(s):
+        return {**s, "amount": 0.0, "components": [zero(c) for c in s.get("components") or ()]}
+
+    def one(b, r):
+        if b is None:
+            return dict(r, components=[one(None, c) for c in r.get("components") or ()])
+        if r is None:
+            return {**zero(b), "amount": -float(b["amount"]),
+                    "components": [one(c, None) for c in b.get("components") or ()]}
+        return {**b, "amount": float(r["amount"]) - float(b["amount"]),
+                "components": merged(b.get("components") or (), r.get("components") or ())}
+
+    def merged(bs, rs):
+        by_key = {s["key"]: s for s in rs}
+        out = [one(s, by_key.get(s["key"])) for s in bs]
+        known = {s["key"] for s in bs}
+        for k, s in enumerate(rs):
+            if s["key"] in known:
+                continue
+            before = next((rs[j]["key"] for j in range(k - 1, -1, -1) if rs[j]["key"] in known), None)
+            at = 0 if before is None else next(i for i, x in enumerate(out) if x["key"] == before) + 1
+            out.insert(at, one(None, s))
+            known.add(s["key"])
+        return out
+
+    return merged(as_dicts(baseline), as_dicts(reform))
+
+
 def displayed_steps(steps: Sequence[Mapping], always=frozenset(), hidden=frozenset()) -> list[tuple[dict, float]]:
     """Steps kept in the figure with their running sum: without zero relative steps nor totals repeating the
     previous one. ``always``: labels kept even when zero (non-zero elsewhere on the grid, so that the bars stay
