@@ -41,6 +41,9 @@ class Result:
     #: Disclosure control (LAB-12, :mod:`openfisca_policy_app.engine.disclosure`): threshold in households and number
     #: of masked cells.
     disclosure: dict = field(default_factory=dict)
+    #: Published figures against simulated ones, with the pass-through coefficient (:meth:`Country.revenue_targets`),
+    #: shown by the « Data » page, never applied; ``[]`` if the country declares no target.
+    revenue_targets: list = field(default_factory=list)
 
     @property
     def unchanged(self) -> bool:
@@ -129,6 +132,7 @@ class Result:
         return {"country": self.country.code, "cache_key": self.cache_key, "options": self.options.to_dict(),
                 "changes": self.changes, "period": self.period, "n_households": self.n_households,
                 "provenance": self.provenance, "sample": self.sample, "disclosure": self.disclosure,
+                "revenue_targets": self.revenue_targets,
                 "aggregates": {"baseline": self.aggregates_baseline, "reform": self.aggregates_reform},
                 "statistics": {"baseline": statistics.to_records(self.stats_baseline),
                                "reform": statistics.to_records(self.stats_reform),
@@ -170,6 +174,7 @@ def simulate(country: Country, options: Options | None = None, changes: dict[str
                     cache_key=cache_key(country.cache_content(options, changes)), duration=time.time() - t0,
                     n_households=country.number_of_households(scenario),
                     provenance=provenance(country, options, scenario),
-                    extended=country.extended_statistics(scenario), sample=country.sample(scenario))
+                    extended=country.extended_statistics(scenario), sample=country.sample(scenario),
+                    revenue_targets=country.revenue_targets(scenario, options))
     disclosure.apply(result, disclosure.min_cell_size(country))
     return result

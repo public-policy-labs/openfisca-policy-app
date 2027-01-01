@@ -16,7 +16,9 @@ The sheet (:func:`data_sheet`) is a plain dict, language-independent except the 
 - ``sample``: households and people of the sample, households and people represented (sums of weights);
 - ``counts``: the counts the builder recorded in the manifest (tables, rows); a count below the disclosure threshold
   (``0 < count < n``, :func:`openfisca_policy_app.engine.disclosure.min_cell_size`) becomes ``nan`` (LAB-12);
-- ``concepts``: income concepts (variable, label key, poverty line).
+- ``concepts``: income concepts (variable, label key, poverty line);
+- ``revenues``: published figures against simulated ones and their pass-through coefficient (published / simulated),
+  from :meth:`Country.revenue_targets` through the baseline result; shown, never applied; ``[]`` without targets.
 
 The other figures are whole-sample ones, above any disclosure threshold.
 """
@@ -123,4 +125,5 @@ def data_sheet(country, options, result=None, language: str | None = None) -> di
         "min_cell_size": threshold,
         "concepts": [{"variable": c.variable, "label": c.label, "poverty_line": c.poverty_line}
                      for c in country.income_concepts],
+        "revenues": list(getattr(result, "revenue_targets", None) or []),
     }
