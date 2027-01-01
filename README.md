@@ -20,6 +20,12 @@ Version 0.17.0 writes one anonymous usage line per Shiny session when served by 
 in-memory key renewed every UTC day, so no address is ever written. Behind a reverse proxy, list its address in
 `POLICY_APP_TRUSTED_PROXIES` to hash the address it forwards (`X-Forwarded-For`). See `openfisca_policy_app/shiny/usage.py`.
 
+Version 0.25.0 adds, on the « Data » page, a « Published and simulated revenue » table fed by `Country.targets`: for
+each target of measure `sum`, the simulated amount (`Country.target_value` on the baseline), the published one, and the
+pass-through coefficient published / simulated, with source and year (a year other than the simulated one is marked).
+Shown only, never applied to any result; absent for a country without targets (`Country.revenue_targets`,
+`Result.revenue_targets`).
+
 Version 0.24.0 adds, in the typical households tab, a « Difference reform − baseline » box once a reform is
 applied: the cascade and the side view (amounts) show reform minus law in force (`engine.typical_households.difference`:
 steps matched by key, components too, so running sums and incomes are differences as well; the reform is then computed

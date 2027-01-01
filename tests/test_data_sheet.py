@@ -106,3 +106,45 @@ def test_app_has_a_data_tab_before_about(country):
     app = create_app(country, "fr")
     html = str(app.ui["html"]) if isinstance(app.ui, dict) else str(app.ui)
     assert html.index(">Données<") < html.index("À propos")
+
+
+def test_revenues_without_targets_are_absent(country):
+    """A country without targets (the default) shows no revenue table."""
+    result = simulate(country)
+    assert result.revenue_targets == [] and result.to_dict()["revenue_targets"] == []
+    assert data_sheet(country, country.default_options(), result)["revenues"] == []
+
+
+def test_revenues_published_against_simulated(country, monkeypatch):
+    """Published / simulated = pass-through coefficient, shown and never applied (openfisca-policy-app#49)."""
+    from openfisca_policy_app.engine import Target
+
+    period = int(str(country.build_scenario(country.default_options(), None).period)[:4])
+    targets = (Target("market_income", 2e9, year=period, label="Revenu", source="comptes"),
+               Target("market_income", 1e9, year=period - 1, label="Revenu, autre année"),
+               Target("market_income", 3.0, measure="count", label="Compté, ignoré"),
+               Target("no_such_variable", 1e9, label="Absente, ignorée"))
+    monkeypatch.setattr(type(country), "targets", lambda self, options: targets, raising=False)
+    baseline = simulate(country)
+    assert [r["label"] for r in baseline.revenue_targets] == ["Revenu", "Revenu, autre année"]
+    first = baseline.revenue_targets[0]
+    assert first["coefficient"] == pytest.approx(first["published"] / first["simulated"])
+    # Shown only: the aggregates are those of a country without targets.
+    monkeypatch.setattr(type(country), "targets", lambda self, options: (), raising=False)
+    assert simulate(country).aggregates_baseline == baseline.aggregates_baseline
+    sheet = data_sheet(country, country.default_options(), baseline, "fr")
+    texts = interface_texts(country)
+
+    def t(key, **values):
+        return texts.text(key, "fr", **values)
+    rows = data_page.revenue_rows(sheet, t, "FCFA", "fr")
+    assert rows[0][0] == "Revenu" and not rows[0][1].endswith("*") and rows[1][1] == f"{period - 1} *"
+    assert rows[0][5] == "comptes"
+    assert "Recettes publiées et simulées" in str(data_page.page(sheet, t, lambda key: key, "FCFA", "fr"))
+
+
+def test_unreadable_targets_do_not_break_the_simulation(country, monkeypatch):
+    def broken(self, options):
+        raise OSError("no targets file")
+    monkeypatch.setattr(type(country), "targets", broken, raising=False)
+    assert simulate(country).revenue_targets == []

@@ -67,6 +67,22 @@ def concept_rows(sheet: dict, label, t, currency: str, language: str | None = No
             for c in sheet["concepts"]]
 
 
+def revenue_rows(sheet: dict, t, currency: str, language: str | None = None) -> list[tuple[str, ...]]:
+    """``(instrument, published year, simulated, published, coefficient, source)`` per published figure, amounts in
+    billions of ``currency``; a year other than the simulated one is marked ``*``."""
+    out = []
+    for row in sheet.get("revenues") or ():
+        year = "" if row["year"] is None else str(row["year"])
+        if row["year"] is not None and row["year"] != row["simulated_year"]:
+            year += " *"
+        coefficient = row["coefficient"]
+        out.append((str(row["label"]), year, format_number(row["simulated"] / 1e9, language, 1),
+                    format_number(row["published"] / 1e9, language, 1),
+                    "" if coefficient != coefficient else format_number(coefficient, language, 2),
+                    str(row["source"])))
+    return out
+
+
 def _table(rows, header=None):
     head = [ui.tags.thead(ui.tags.tr(*[ui.tags.th(h) for h in header]))] if header else []
     return ui.tags.table(*head, ui.tags.tbody(*[ui.tags.tr(*[ui.tags.td(c) for c in row]) for row in rows]),
@@ -97,4 +113,16 @@ def page(sheet: dict, t, label, currency: str, language: str | None = None):
     if concepts:
         parts.append(ui.card(ui.card_header(t("heading.data_concepts")),
                              _table(concepts, (t("column.concept"), t("data.variable"), t("data.poverty_line")))))
+    revenues = revenue_rows(sheet, t, currency, language)
+    if revenues:
+        simulated_year = sheet["revenues"][0]["simulated_year"]
+        notes = [ui.p(t("text.data_revenues"), class_="text-muted small")]
+        if any(row[1].endswith("*") for row in revenues):
+            notes.append(ui.p(t("text.data_revenues_other_year", year=simulated_year), class_="text-muted small"))
+        parts.append(ui.card(ui.card_header(t("heading.data_revenues")),
+                             _table(revenues, (t("data.revenue_instrument"), t("data.revenue_year"),
+                                               t("data.revenue_simulated", currency=currency),
+                                               t("data.revenue_published", currency=currency),
+                                               t("data.revenue_coefficient"), t("data.revenue_source"))),
+                             *notes))
     return ui.div(*parts)

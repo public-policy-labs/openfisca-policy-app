@@ -275,6 +275,33 @@ class Country(ABC):
         ``options`` should match. Optional (0.12): read by data debugging tools only; none by default."""
         return ()
 
+    def revenue_targets(self, scenario: Scenario, options: Options) -> list[dict]:
+        """Published figures against their simulated counterpart, for the « Data » page (0.25): one row per
+        :class:`Target` of measure ``sum`` of :meth:`targets`, ``{variable, label, year, simulated_year, published,
+        simulated, coefficient, source, note}``. ``coefficient`` is the pass-through coefficient published /
+        simulated (``nan`` when the simulated value is nil): shown, never applied to any result. ``[]`` when the
+        country declares no target; a target whose simulated value cannot be computed is left out, and unreadable
+        targets give ``[]``: the page must not break."""
+        try:
+            targets = tuple(self.targets(options))
+        except Exception:  # noqa: BLE001 -- a missing or unreadable targets file must not break the simulation
+            return []
+        simulated_year = int(str(scenario.period)[:4])
+        rows = []
+        for target in targets:
+            if target.measure != "sum":
+                continue
+            try:
+                simulated = self.target_value(scenario, target)
+            except Exception:  # noqa: BLE001 -- variable absent from this system, or without weight
+                continue
+            rows.append({"variable": target.variable, "label": target.label or target.variable, "year": target.year,
+                         "simulated_year": simulated_year, "published": float(target.value),
+                         "simulated": float(simulated),
+                         "coefficient": float(target.value) / simulated if simulated else float("nan"),
+                         "source": target.source, "note": target.note})
+        return rows
+
     # --- deployment (optional, 0.13): read by the deployment script, not by the engine ------------
     # The deployment copies the data an adapter declares, in one of three modes: files (``data_files`` not
     # empty), directories (``data_directories`` not empty), or none (both empty; the deployment then asks for
